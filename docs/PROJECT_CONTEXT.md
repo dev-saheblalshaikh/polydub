@@ -6,18 +6,42 @@ Single source of truth. Update after every step.
 Dub the owner's own interview screen recordings (uploaded on YouTube) into English, Hindi and Marathi. Voice changes per speaker (male/female). Personal and portfolio project, not commercial. Zero budget: no paid APIs, no GPU on the laptop.
 
 ## Architecture
-Client -> Spring Boot API -> Python worker (ingest -> ASR -> diarize -> translate -> TTS -> sync/mix -> mux).
+```
+Client -> Spring Boot API (jobs, MySQL, status) -> queue/async dispatch
+       -> Python worker (FastAPI): ingest -> ASR -> diarize -> translate -> TTS -> sync/mix -> mux
+       -> output file served back by the API
+```
 
 Python worker is built first as a CLI. Spring Boot wraps it later.
+
+## Stack
+- Python: yt-dlp, ffmpeg, faster-whisper, pyannote.audio, Gemini API (free tier), edge-tts, pydantic, pytest
+- Java: Spring Boot, MySQL, Flyway, Docker Compose
+- Processing of full videos: Colab/Kaggle GPU. Local dev on small clips (CPU).
+- Deploy target: GitHub + demo video; optional HF Space (Gradio) or Oracle free VM
+
+## Key decisions
+| # | Decision | Why |
+|---|---|---|
+| 1 | Own videos only | Avoids YouTube ToS and consent issues |
+| 2 | Preset gender voices, no cloning | Cloning needs GPU, low value here |
+| 3 | edge-tts for TTS | Free, has hi-IN and mr-IN male/female voices; unofficial, may break |
+| 4 | Glossary in translation prompt | Keep tech terms (Spring Boot, HashMap) in English |
+| 5 | Python first, Java wrapper later | ML libs are Python; Java shows backend skills |
 
 ## Roadmap
 | Step | Deliverable | Status | Commit |
 |---|---|---|---|
-| 1 | Skeleton + ingest CLI (yt-dlp, ffmpeg) + tests + CI | DONE | |
+| 1 | Skeleton + ingest CLI (yt-dlp, ffmpeg) + tests + CI | DONE | 08dd824 |
 | 2 | ASR + diarization -> segments JSON | TODO | |
 | 3 | Translation (Gemini, glossary) EN/HI/MR | TODO | |
 | 4 | TTS (edge-tts), gender -> voice mapping | TODO | |
 | 5 | Time-fit, mix, mux; end-to-end CLI | TODO | |
+| 6 | Colab notebook, test cleanup | TODO | |
+| 7 | FastAPI worker wrapper | TODO | |
+| 8 | Spring Boot API + MySQL + Flyway + async dispatch | TODO | |
+| 9 | Docker Compose | TODO | |
+| 10 | CI, README, demo video, deployment, final project doc | TODO | |
 
 ## Data contracts
 - `Segment`: start, end, speaker, text, translation (optional)
@@ -31,3 +55,7 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 ## Open issues
 - Marathi ASR accuracy may be weak: needs manual check.
 - Marathi TTS voices: confirm edge-tts availability at Step 4.
+
+## Interview Q&A
+- Why a queue/async instead of a blocking request? (to fill)
+- Why Python worker + Java API? (to fill)

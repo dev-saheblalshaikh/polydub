@@ -1,6 +1,7 @@
 import subprocess
 import sys
 import types
+import hashlib
 from pathlib import Path
 from unittest.mock import patch
 
@@ -13,8 +14,29 @@ def test_local_path_input(tmp_path: Path) -> None:
     source = tmp_path / "interview.mov"
     source.write_bytes(b"video")
     result = download_video(str(source), tmp_path / "work")
-    assert result == tmp_path / "work" / "interview" / "source.mp4"
+    path_hash = hashlib.sha256(str(source.resolve()).encode("utf-8")).hexdigest()[:8]
+    assert result == tmp_path / "work" / f"interview-{path_hash}" / "source.mp4"
     assert result.read_bytes() == b"video"
+
+
+def test_local_path_same_target_skips_copy(tmp_path: Path) -> None:
+    source = tmp_path / "work" / "interview" / "source.mp4"
+    source.parent.mkdir(parents=True)
+    source.write_bytes(b"video")
+    with patch("dubber.ingest.Path.exists", return_value=True), patch(
+        "dubber.ingest.Path.samefile", return_value=True
+    ), patch("dubber.ingest.shutil.copyfile") as copyfile:
+        result = download_video(str(source), tmp_path / "work")
+    assert result.name == "source.mp4"
+    copyfile.assert_not_called()
+
+
+def test_local_path_copy_error(tmp_path: Path) -> None:
+    source = tmp_path / "interview.mov"
+    source.write_bytes(b"video")
+    with patch("dubber.ingest.shutil.copyfile", side_effect=OSError("permission denied")):
+        with pytest.raises(IngestError, match="Failed to copy local video"):
+            download_video(str(source), tmp_path / "work")
 
 
 def test_missing_ffmpeg(tmp_path: Path) -> None:
@@ -24,11 +46,13 @@ def test_missing_ffmpeg(tmp_path: Path) -> None:
 
 
 def test_ffmpeg_failure(tmp_path: Path) -> None:
+    failure = subprocess.CalledProcessError(1, ["ffmpeg"], stderr="x" * 700)
     with patch("dubber.ingest.shutil.which", return_value="ffmpeg"), patch(
-        "dubber.ingest.subprocess.run", side_effect=subprocess.CalledProcessError(1, ["ffmpeg"])
+        "dubber.ingest.subprocess.run", side_effect=failure
     ):
-        with pytest.raises(IngestError, match="ffmpeg failed"):
+        with pytest.raises(IngestError, match="ffmpeg failed") as error:
             extract_audio(tmp_path / "source.mp4", tmp_path / "audio.wav")
+    assert error.value.args[0].endswith("stderr: " + "x" * 500)
 
 
 def test_url_download_passes_stream_and_js_options(tmp_path: Path) -> None:

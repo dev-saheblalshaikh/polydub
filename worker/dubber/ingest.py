@@ -1,6 +1,7 @@
 import shutil
 import subprocess
 import logging
+import hashlib
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -21,10 +22,16 @@ def download_video(url_or_path: str, out_dir: str | Path) -> Path:
         source = Path(url_or_path)
         if not source.is_file():
             raise IngestError(f"Local video not found: {source}")
-        target_dir = destination / source.stem
+        resolved_source = source.resolve()
+        path_hash = hashlib.sha256(str(resolved_source).encode("utf-8")).hexdigest()[:8]
+        target_dir = destination / f"{source.stem}-{path_hash}"
         target_dir.mkdir(parents=True, exist_ok=True)
         target = target_dir / "source.mp4"
-        shutil.copyfile(source, target)
+        try:
+            if not target.exists() or not target.samefile(source):
+                shutil.copyfile(source, target)
+        except OSError as exc:
+            raise IngestError(f"Failed to copy local video: {exc}") from exc
         return target
     if not shutil.which("ffmpeg"):
         raise IngestError("ffmpeg is required to download and merge video streams")
@@ -62,6 +69,9 @@ def extract_audio(video_path: str | Path, out_wav: str | Path) -> Path:
     command = [ffmpeg, "-y", "-i", str(video_path), "-vn", "-ar", "16000", "-ac", "1", str(output)]
     try:
         subprocess.run(command, check=True, capture_output=True, text=True)
-    except (subprocess.CalledProcessError, OSError) as exc:
+    except subprocess.CalledProcessError as exc:
+        stderr = (exc.stderr or "")[-500:]
+        raise IngestError(f"ffmpeg failed to extract audio: {exc}; stderr: {stderr}") from exc
+    except OSError as exc:
         raise IngestError(f"ffmpeg failed to extract audio: {exc}") from exc
     return output

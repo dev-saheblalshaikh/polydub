@@ -6,15 +6,15 @@ The Python worker handles media processing first; a Spring Boot API will be adde
 
 ## Step 1
 
-From the repository root on Windows:
+Prerequisites: Python 3.11, `ffmpeg` on `PATH`, and Deno on `PATH`.
+
+From the repository root on Windows, in order:
 
 ```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r worker\requirements.txt
-python -m pytest worker\tests
 python -m pip install -e worker
-python -m dubber.cli ingest .\recording.mp4 --out work
+python -m pytest worker\tests
+python -m dubber.cli ingest "https://youtu.be/FbqLIwpj7uU" --out work
 ```
-
-`ffmpeg` must be installed and available on `PATH` for the CLI.

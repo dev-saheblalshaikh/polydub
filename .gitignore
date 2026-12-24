@@ -7,3 +7,10 @@ work2/
 *.wav
 *.mp4
 .venv/
+*.egg-info/
+*.mp3
+*.webm
+*.mkv
+*.part
+.idea/
+.vscode/
