@@ -37,6 +37,37 @@ def test_tts_retries_fake_synthesis(tmp_path: Path):
     assert [call.args[0] for call in sleep.call_args_list] == [2, 4]
 
 
+def test_tts_retries_edge_and_aiohttp_connection_errors(tmp_path: Path):
+    class ConnectionClosedBeforeAudio(Exception):
+        pass
+
+    class NoAudioReceived(Exception):
+        pass
+
+    class WebSocketError(Exception):
+        pass
+
+    fake_edge_tts = types.SimpleNamespace(exceptions=types.SimpleNamespace(
+        ConnectionClosedBeforeAudio=ConnectionClosedBeforeAudio,
+        NoAudioReceived=NoAudioReceived,
+        WebSocketError=WebSocketError,
+    ))
+    fake_aiohttp = types.SimpleNamespace(ClientError=Exception)
+    calls = []
+
+    def fake_synthesize(text, voice, pitch, output):
+        calls.append(1)
+        if len(calls) == 1:
+            raise ConnectionClosedBeforeAudio("closed before audio")
+        output.write_bytes(b"mp3")
+
+    segments = [{"start": 0, "end": 1, "speaker": "A", "translation": "Hello"}]
+    with patch.dict("sys.modules", {"edge_tts": fake_edge_tts, "aiohttp": fake_aiohttp}), patch("dubber.tts.time.sleep") as sleep:
+        synthesize_segments(tmp_path, "hi", segments, {"A": {"voice": "voice"}}, fake_synthesize)
+    assert len(calls) == 2
+    assert sleep.call_args.args[0] == 2
+
+
 def test_tts_passes_pitch_and_resumes(tmp_path: Path):
     calls = []
 

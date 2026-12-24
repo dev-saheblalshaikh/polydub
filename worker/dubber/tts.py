@@ -14,6 +14,27 @@ async def _edge_synthesize(text: str, voice: str, pitch: int, output: Path) -> N
     await edge_tts.Communicate(text, voice, pitch=f"{pitch:+d}Hz").save(str(output))
 
 
+def _is_connection_error(exc: Exception) -> bool:
+    retryable: list[type[BaseException]] = [ConnectionError, TimeoutError, OSError]
+    try:
+        import edge_tts
+        edge_exceptions = getattr(edge_tts, "exceptions", None)
+        for name in ("ConnectionClosedBeforeAudio", "NoAudioReceived", "WebSocketError"):
+            error_type = getattr(edge_exceptions, name, None)
+            if isinstance(error_type, type):
+                retryable.append(error_type)
+    except ImportError:
+        pass
+    try:
+        import aiohttp
+        error_type = getattr(aiohttp, "ClientError", None)
+        if isinstance(error_type, type):
+            retryable.append(error_type)
+    except ImportError:
+        pass
+    return isinstance(exc, tuple(retryable))
+
+
 def synthesize_segments(
     work_dir: str | Path, lang: str, segments: list[dict[str, Any]], voices: dict[str, dict[str, Any]],
     synthesize: Callable[[str, str, int, Path], Any] | None = None,
@@ -56,7 +77,7 @@ def synthesize_segments(
                 break
             except Exception as exc:
                 last_error = exc
-                if not isinstance(exc, (ConnectionError, TimeoutError, OSError)) or attempt == 4:
+                if not _is_connection_error(exc) or attempt == 4:
                     break
                 time.sleep(2 ** (attempt + 1))
         if last_error:
