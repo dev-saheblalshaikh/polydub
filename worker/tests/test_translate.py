@@ -1,4 +1,5 @@
 import json
+from unittest.mock import patch
 
 import pytest
 
@@ -39,10 +40,11 @@ def test_translation_batches_by_20_and_includes_durations():
 
 
 def test_translation_retries_missing_ids():
-    client = FakeClient([{"translations": [{"id": "0", "text": "only"}]}] * 3)
-    with pytest.raises(RuntimeError, match="after retries"):
+    client = FakeClient([{"translations": [{"id": "0", "text": "only"}]}] * 5)
+    with patch("dubber.translate.time.sleep") as sleep, pytest.raises(RuntimeError, match="after retries"):
         translate_segments(segments(2), "hi", "en", api_key="secret", client=client)
-    assert len(client.prompts) == 3
+    assert len(client.prompts) == 5
+    assert [call.args[0] for call in sleep.call_args_list] == [2, 4, 8, 16]
 
 
 def test_translation_retries_rate_limit():

@@ -34,8 +34,8 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 |---|---|---|---|
 | 1 | Skeleton + ingest CLI (yt-dlp, ffmpeg) + tests + CI | DONE | cd1bc2f |
 | 2 | ASR + diarization -> segments JSON | DONE | 49b5f8e |
-| 3 | Translation (Gemini, glossary) EN/HI/MR | DONE | |
-| 4 | TTS (edge-tts), gender -> voice mapping | TODO | |
+| 3 | Translation (Gemini, glossary) EN/HI/MR | DONE | 122f9fd |
+| 4 | TTS (edge-tts), gender -> voice mapping | DONE | |
 | 5 | Time-fit, mix, mux; end-to-end CLI | TODO | |
 | 6 | Colab notebook, test cleanup | TODO | |
 | 7 | FastAPI worker wrapper | TODO | |
@@ -54,6 +54,7 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 - Cleanup commit 9f6e9ca: removed cached egg-info artifacts. Tests: `8 passed`.
 - Step 2: Added lazy faster-whisper transcription, pyannote community-1 diarization, speaker/time-based segment merging, CLI output, and isolated tests.
 - Step 3: Added Gemini translation with 20-segment batches, JSON validation/retries, glossary preservation, sentence-aware merging, and repeatable translation CLI targets.
+- Step 4: Added lazy pitch-based gender estimation, language voice mapping, pitch offsets, edge-TTS synthesis manifests, and repeatable TTS CLI targets. Tests use fake pitch/TTS functions.
 
 ## Open issues
 - Marathi ASR accuracy may be weak: needs manual check.
@@ -65,6 +66,9 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 ## Step 3 decisions
 - Use the `google-genai` client lazily, with no API-version override, and default to `gemini-3.8-flash` when `GEMINI_MODEL` is empty.
 - Validate every returned translation ID before writing output.
+
+## Step 4 decisions
+- Use median voiced pitch with a 165 Hz threshold and preset neural voices; age-specific child/elderly voices are not supported.
 
 ## Interview Q&A
 - Why a queue/async instead of a blocking request? (to fill)

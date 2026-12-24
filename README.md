@@ -36,3 +36,11 @@ Create a `.env` file with `GEMINI_API_KEY=your_key`. Optionally set `GEMINI_MODE
 ```powershell
 python -m dubber.cli translate work\<video-id> --lang hi --lang mr
 ```
+
+## Step 4: text to speech
+
+Synthesize translated segments with automatic gender estimation, or override a speaker:
+
+```powershell
+python -m dubber.cli tts work\<video-id> --lang hi --lang mr --gender SPEAKER_00=female
+```

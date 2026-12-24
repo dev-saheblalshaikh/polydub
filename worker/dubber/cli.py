@@ -26,6 +26,10 @@ def main() -> int:
     translate = commands.add_parser("translate")
     translate.add_argument("work_dir")
     translate.add_argument("--lang", action="append", choices=["en", "hi", "mr"], required=True)
+    tts = commands.add_parser("tts")
+    tts.add_argument("work_dir")
+    tts.add_argument("--lang", action="append", choices=["en", "hi", "mr"], required=True)
+    tts.add_argument("--gender", action="append", default=[])
     args = parser.parse_args()
     try:
         if args.command == "ingest":
@@ -36,8 +40,10 @@ def main() -> int:
             logger.info("Wrote manifest to %s", video.parent / "manifest.json")
         elif args.command == "transcribe":
             _transcribe(args)
-        else:
+        elif args.command == "translate":
             _translate(args)
+        else:
+            _tts(args)
     except IngestError as exc:
         logger.error(str(exc))
         return 1
@@ -110,6 +116,53 @@ def _translate(args: argparse.Namespace) -> None:
                   "segments": [segment.model_dump() for segment in translated]}
         (work_dir / f"segments.{language}.json").write_text(
             json.dumps(output, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+
+
+def _tts(args: argparse.Namespace) -> None:
+    work_dir = Path(args.work_dir)
+    manifest_path = work_dir / "manifest.json"
+    if not manifest_path.is_file():
+        raise IngestError(f"Manifest not found: {manifest_path}")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    audio_path = Path(manifest.get("audio_path") or work_dir / "audio.wav")
+    if not audio_path.is_file():
+        raise IngestError(f"Audio not found: {audio_path}")
+    overrides: dict[str, str] = {}
+    for value in args.gender:
+        if "=" not in value:
+            raise IngestError("Gender override must be SPEAKER=female or SPEAKER=male")
+        speaker, gender = value.split("=", 1)
+        if not speaker or gender not in {"male", "female"}:
+            raise IngestError("Gender override must use male or female")
+        overrides[speaker] = gender
+    from dubber.tts import synthesize_segments
+    from dubber.voices import assign_voices
+    for language in args.lang:
+        input_path = work_dir / f"segments.{language}.json"
+        if not input_path.is_file():
+            raise IngestError(f"Segments not found: {input_path}")
+        data = json.loads(input_path.read_text(encoding="utf-8"))
+        segments = data.get("segments", [])
+        speakers = {str(segment.get("speaker")) for segment in segments}
+        unknown = set(overrides) - speakers
+        if unknown:
+            raise IngestError(f"Unknown gender override speaker: {sorted(unknown)[0]}")
+        for segment in segments:
+            if not str(segment.get("translation") or "").strip():
+                raise IngestError("Every segment must have non-empty translation before TTS")
+        records = assign_voices(audio_path, segments, language, overrides)
+        voice_map = {record["speaker"]: record for record in records}
+        try:
+            tts_manifest = synthesize_segments(work_dir, language, segments, voice_map)
+        except RuntimeError as exc:
+            raise IngestError(str(exc)) from exc
+        (work_dir / "tts" / language).mkdir(parents=True, exist_ok=True)
+        (work_dir / "tts" / language / "voices.json").write_text(
+            json.dumps(records, indent=2, allow_nan=False), encoding="utf-8"
+        )
+        (work_dir / "tts" / language / "manifest.json").write_text(
+            json.dumps(tts_manifest, indent=2), encoding="utf-8"
         )
 
 

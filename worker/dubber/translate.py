@@ -42,7 +42,7 @@ def _translate_batch(client: Any, batch: list[Segment], target: str, model: str,
               f"Keep these terms in English: {', '.join(glossary)}. Segments: {json.dumps(items, ensure_ascii=False)}")
     expected = {item["id"] for item in items}
     last_error: Exception | None = None
-    for attempt in range(3):
+    for attempt in range(5):
         try:
             response = client.models.generate_content(
                 model=model, contents=prompt, config={"response_mime_type": "application/json"}
@@ -50,9 +50,9 @@ def _translate_batch(client: Any, batch: list[Segment], target: str, model: str,
             return _parse_response(response, expected)
         except Exception as exc:
             last_error = exc
-            if attempt == 2 or (not _is_retryable(exc) and not isinstance(exc, ValueError)):
+            if attempt == 4 or (not _is_retryable(exc) and not isinstance(exc, ValueError)):
                 break
-            time.sleep(2**attempt)
+            time.sleep(2 ** (attempt + 1))
     raise RuntimeError(f"translation failed after retries: {last_error}") from last_error
 
 
