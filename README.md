@@ -27,7 +27,11 @@ Install ML dependencies separately, accept the Hugging Face model terms, and set
 python -m pip install -r worker\requirements-ml.txt
 $env:HF_TOKEN = "your_huggingface_token"
 python -m dubber.cli transcribe work\<video-id> --model small --num-speakers 2
+# Use --no-vad for noisy clips where speech is being missed.
+python -m dubber.cli transcribe work\<video-id> --model small --num-speakers 2 --no-vad
 ```
+
+The command also writes raw diarization turns to `work/<video-id>/turns.json`.
 
 ## Step 3: translation
 

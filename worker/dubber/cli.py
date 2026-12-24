@@ -23,6 +23,7 @@ def main() -> int:
     transcribe.add_argument("--model", default="small")
     transcribe.add_argument("--language")
     transcribe.add_argument("--num-speakers", type=int)
+    transcribe.add_argument("--no-vad", action="store_true")
     translate = commands.add_parser("translate")
     translate.add_argument("work_dir")
     translate.add_argument("--lang", action="append", choices=["en", "hi", "mr"], required=True)
@@ -67,11 +68,12 @@ def _transcribe(args: argparse.Namespace) -> None:
         from dubber.asr import transcribe_audio
         from dubber.diarize import diarize_audio
         from dubber.merge import merge_words
-        language, words = transcribe_audio(audio_path, args.model, args.language)
+        language, words = transcribe_audio(audio_path, args.model, args.language, not args.no_vad)
         turns = diarize_audio(audio_path, token, args.num_speakers)
     except Exception as exc:
         raise IngestError(f"Transcription or diarization failed: {exc}") from exc
     segments = merge_words(words, turns)
+    (work_dir / "turns.json").write_text(json.dumps(turns, indent=2), encoding="utf-8")
     output = {"language": language, "segments": [segment.model_dump() for segment in segments]}
     (work_dir / "segments.json").write_text(json.dumps(output, indent=2), encoding="utf-8")
     logger.info("Wrote segments to %s", work_dir / "segments.json")

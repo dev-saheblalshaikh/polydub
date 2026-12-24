@@ -55,6 +55,7 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 - Step 2: Added lazy faster-whisper transcription, pyannote community-1 diarization, speaker/time-based segment merging, CLI output, and isolated tests.
 - Step 3: Added Gemini translation with 20-segment batches, JSON validation/retries, glossary preservation, sentence-aware merging, and repeatable translation CLI targets.
 - Step 4: Added lazy pitch-based gender estimation, language voice mapping, pitch offsets, edge-TTS synthesis manifests, and repeatable TTS CLI targets. Tests use fake pitch/TTS functions.
+- Transcription diagnostics: added `--no-vad`, saved raw diarization turns to `turns.json`, and smoothed isolated middle-word speaker flips.
 
 ## Open issues
 - Marathi ASR accuracy may be weak: needs manual check.

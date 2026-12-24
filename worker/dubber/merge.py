@@ -18,11 +18,20 @@ def _speaker_for_word(word: dict, turns: list[dict]) -> str:
 def merge_words(words: Iterable[dict], turns: Iterable[dict]) -> list[Segment]:
     """Assign words to speakers and group them by speaker, pause, and duration."""
     turn_list = list(turns)
+    word_list = list(words)
+    speakers = [_speaker_for_word(word, turn_list) for word in word_list]
+    for index in range(1, len(word_list) - 1):
+        previous_text = str(word_list[index - 1]["text"]).strip()
+        current_text = str(word_list[index]["text"]).strip()
+        if (speakers[index - 1] == speakers[index + 1] != speakers[index]
+                and not previous_text.endswith((".", "?", "!", "।"))
+                and not current_text.endswith((".", "?", "!", "।"))):
+            speakers[index] = speakers[index - 1]
     segments: list[Segment] = []
     current: dict | None = None
-    for word in words:
+    for index, word in enumerate(word_list):
         start, end = float(word["start"]), float(word["end"])
-        speaker = _speaker_for_word(word, turn_list)
+        speaker = speakers[index]
         sentence_end = str(word["text"]).strip().endswith((".", "?", "!", "।"))
         if current is None or speaker != current["speaker"] or start - current["end"] > 0.8 or end - current["start"] > 15:
             if current is not None:
