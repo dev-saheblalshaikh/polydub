@@ -18,3 +18,13 @@ python -m pip install -e worker
 python -m pytest worker\tests
 python -m dubber.cli ingest "https://youtu.be/FbqLIwpj7uU" --out work
 ```
+
+## Step 2: transcription and diarization
+
+Install ML dependencies separately, accept the Hugging Face model terms, and set a token:
+
+```powershell
+python -m pip install -r worker\requirements-ml.txt
+$env:HF_TOKEN = "your_huggingface_token"
+python -m dubber.cli transcribe work\<video-id> --model small --num-speakers 2
+```

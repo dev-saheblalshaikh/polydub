@@ -1,6 +1,8 @@
 import argparse
 import logging
 import sys
+import json
+import os
 from pathlib import Path
 
 from dubber.ingest import IngestError, download_video, extract_audio
@@ -16,17 +18,60 @@ def main() -> int:
     ingest = commands.add_parser("ingest")
     ingest.add_argument("url_or_path")
     ingest.add_argument("--out", default="work")
+    transcribe = commands.add_parser("transcribe")
+    transcribe.add_argument("work_dir")
+    transcribe.add_argument("--model", default="small")
+    transcribe.add_argument("--language")
+    transcribe.add_argument("--num-speakers", type=int)
     args = parser.parse_args()
     try:
-        video = download_video(args.url_or_path, args.out)
-        audio = extract_audio(video, video.parent / "audio.wav")
-        manifest = JobManifest(source=args.url_or_path, work_dir=str(video.parent), audio_path=str(audio))
-        (video.parent / "manifest.json").write_text(manifest.model_dump_json(indent=2), encoding="utf-8")
-        logger.info("Wrote manifest to %s", video.parent / "manifest.json")
+        if args.command == "ingest":
+            video = download_video(args.url_or_path, args.out)
+            audio = extract_audio(video, video.parent / "audio.wav")
+            manifest = JobManifest(source=args.url_or_path, work_dir=str(video.parent), audio_path=str(audio))
+            (video.parent / "manifest.json").write_text(manifest.model_dump_json(indent=2), encoding="utf-8")
+            logger.info("Wrote manifest to %s", video.parent / "manifest.json")
+        else:
+            _transcribe(args)
     except IngestError as exc:
-        logger.error("%s", exc)
+        logger.error(str(exc))
         return 1
     return 0
+
+
+def _transcribe(args: argparse.Namespace) -> None:
+    work_dir = Path(args.work_dir)
+    manifest_path = work_dir / "manifest.json"
+    if not manifest_path.is_file():
+        raise IngestError(f"Manifest not found: {manifest_path}")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    audio_path = Path(manifest.get("audio_path") or work_dir / "audio.wav")
+    if not audio_path.is_file():
+        raise IngestError(f"Audio not found: {audio_path}")
+    _load_dotenv()
+    token = os.getenv("HF_TOKEN")
+    if not token:
+        raise IngestError("HF_TOKEN is required for diarization")
+    try:
+        from dubber.asr import transcribe_audio
+        from dubber.diarize import diarize_audio
+        from dubber.merge import merge_words
+        language, words = transcribe_audio(audio_path, args.model, args.language)
+        turns = diarize_audio(audio_path, token, args.num_speakers)
+    except Exception as exc:
+        raise IngestError(f"Transcription or diarization failed: {exc}") from exc
+    segments = merge_words(words, turns)
+    output = {"language": language, "segments": [segment.model_dump() for segment in segments]}
+    (work_dir / "segments.json").write_text(json.dumps(output, indent=2), encoding="utf-8")
+    logger.info("Wrote segments to %s", work_dir / "segments.json")
+
+
+def _load_dotenv() -> None:
+    try:
+        from dotenv import load_dotenv
+    except ImportError:
+        return
+    load_dotenv()
 
 
 if __name__ == "__main__":

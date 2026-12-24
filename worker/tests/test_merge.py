@@ -1,0 +1,15 @@
+from dubber.merge import merge_words
+
+
+def test_merge_uses_largest_overlap_and_nearest_fallback():
+    words = [{"start": 1, "end": 2, "text": "one"}, {"start": 4, "end": 5, "text": "two"}]
+    turns = [{"start": 0, "end": 1.5, "speaker": "A"}, {"start": 1.5, "end": 3, "speaker": "B"}]
+    result = merge_words(words, turns)
+    assert [segment.speaker for segment in result] == ["A", "B"]
+
+
+def test_merge_splits_on_pause_and_duration():
+    words = [{"start": i, "end": i + 1, "text": str(i)} for i in range(16)]
+    result = merge_words(words, [{"start": 0, "end": 20, "speaker": "A"}])
+    assert len(result) == 2
+    assert result[0].end - result[0].start <= 15

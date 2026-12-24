@@ -32,8 +32,8 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 ## Roadmap
 | Step | Deliverable | Status | Commit |
 |---|---|---|---|
-| 1 | Skeleton + ingest CLI (yt-dlp, ffmpeg) + tests + CI | DONE | 08dd824 |
-| 2 | ASR + diarization -> segments JSON | TODO | |
+| 1 | Skeleton + ingest CLI (yt-dlp, ffmpeg) + tests + CI | DONE | cd1bc2f |
+| 2 | ASR + diarization -> segments JSON | DONE | |
 | 3 | Translation (Gemini, glossary) EN/HI/MR | TODO | |
 | 4 | TTS (edge-tts), gender -> voice mapping | TODO | |
 | 5 | Time-fit, mix, mux; end-to-end CLI | TODO | |
@@ -51,10 +51,15 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 ## Build log
 - Step 1: Built typed ingest helpers, Pydantic v2 contracts, ingest CLI, pytest coverage, and GitHub Actions CI. Tests: `4 passed`.
 - Step 1 follow-up: Fixed yt-dlp format selection for video-only/audio-only streams and enabled Deno/EJS remote components. Deno and ffmpeg must be on PATH; Deno absence logs a warning.
+- Cleanup commit 9f6e9ca: removed cached egg-info artifacts. Tests: `8 passed`.
+- Step 2: Added lazy faster-whisper transcription, pyannote community-1 diarization, speaker/time-based segment merging, CLI output, and isolated tests.
 
 ## Open issues
 - Marathi ASR accuracy may be weak: needs manual check.
 - Marathi TTS voices: confirm edge-tts availability at Step 4.
+
+## Step 2 decision
+- Use `pyannote/speaker-diarization-community-1` and pass waveform data loaded by soundfile to avoid pyannote file decoding issues on Windows.
 
 ## Interview Q&A
 - Why a queue/async instead of a blocking request? (to fill)
