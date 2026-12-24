@@ -2,3 +2,4 @@ faster-whisper
 pyannote.audio>=4,<5
 soundfile
 python-dotenv
+google-genai

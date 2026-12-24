@@ -23,6 +23,7 @@ def merge_words(words: Iterable[dict], turns: Iterable[dict]) -> list[Segment]:
     for word in words:
         start, end = float(word["start"]), float(word["end"])
         speaker = _speaker_for_word(word, turn_list)
+        sentence_end = str(word["text"]).strip().endswith((".", "?", "!", "।"))
         if current is None or speaker != current["speaker"] or start - current["end"] > 0.8 or end - current["start"] > 15:
             if current is not None:
                 segments.append(Segment(**current))
@@ -30,6 +31,9 @@ def merge_words(words: Iterable[dict], turns: Iterable[dict]) -> list[Segment]:
         else:
             current["end"] = end
             current["text"] = f'{current["text"]} {str(word["text"]).strip()}'.strip()
+        if sentence_end:
+            segments.append(Segment(**current))
+            current = None
     if current is not None:
         segments.append(Segment(**current))
     return segments

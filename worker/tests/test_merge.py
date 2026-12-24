@@ -13,3 +13,9 @@ def test_merge_splits_on_pause_and_duration():
     result = merge_words(words, [{"start": 0, "end": 20, "speaker": "A"}])
     assert len(result) == 2
     assert result[0].end - result[0].start <= 15
+
+
+def test_merge_splits_after_sentence_punctuation():
+    words = [{"start": 0, "end": 0.2, "text": "Hello."}, {"start": 0.2, "end": 0.4, "text": "Next"}]
+    result = merge_words(words, [{"start": 0, "end": 1, "speaker": "A"}])
+    assert [segment.text for segment in result] == ["Hello.", "Next"]

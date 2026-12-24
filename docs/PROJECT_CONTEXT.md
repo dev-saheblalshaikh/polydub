@@ -33,8 +33,8 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 | Step | Deliverable | Status | Commit |
 |---|---|---|---|
 | 1 | Skeleton + ingest CLI (yt-dlp, ffmpeg) + tests + CI | DONE | cd1bc2f |
-| 2 | ASR + diarization -> segments JSON | DONE | |
-| 3 | Translation (Gemini, glossary) EN/HI/MR | TODO | |
+| 2 | ASR + diarization -> segments JSON | DONE | 49b5f8e |
+| 3 | Translation (Gemini, glossary) EN/HI/MR | DONE | |
 | 4 | TTS (edge-tts), gender -> voice mapping | TODO | |
 | 5 | Time-fit, mix, mux; end-to-end CLI | TODO | |
 | 6 | Colab notebook, test cleanup | TODO | |
@@ -53,6 +53,7 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 - Step 1 follow-up: Fixed yt-dlp format selection for video-only/audio-only streams and enabled Deno/EJS remote components. Deno and ffmpeg must be on PATH; Deno absence logs a warning.
 - Cleanup commit 9f6e9ca: removed cached egg-info artifacts. Tests: `8 passed`.
 - Step 2: Added lazy faster-whisper transcription, pyannote community-1 diarization, speaker/time-based segment merging, CLI output, and isolated tests.
+- Step 3: Added Gemini translation with 20-segment batches, JSON validation/retries, glossary preservation, sentence-aware merging, and repeatable translation CLI targets.
 
 ## Open issues
 - Marathi ASR accuracy may be weak: needs manual check.
@@ -60,6 +61,10 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 
 ## Step 2 decision
 - Use `pyannote/speaker-diarization-community-1` and pass waveform data loaded by soundfile to avoid pyannote file decoding issues on Windows.
+
+## Step 3 decisions
+- Use the `google-genai` client lazily, with no API-version override, and default to `gemini-3.8-flash` when `GEMINI_MODEL` is empty.
+- Validate every returned translation ID before writing output.
 
 ## Interview Q&A
 - Why a queue/async instead of a blocking request? (to fill)

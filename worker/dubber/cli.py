@@ -23,6 +23,9 @@ def main() -> int:
     transcribe.add_argument("--model", default="small")
     transcribe.add_argument("--language")
     transcribe.add_argument("--num-speakers", type=int)
+    translate = commands.add_parser("translate")
+    translate.add_argument("work_dir")
+    translate.add_argument("--lang", action="append", choices=["en", "hi", "mr"], required=True)
     args = parser.parse_args()
     try:
         if args.command == "ingest":
@@ -31,8 +34,10 @@ def main() -> int:
             manifest = JobManifest(source=args.url_or_path, work_dir=str(video.parent), audio_path=str(audio))
             (video.parent / "manifest.json").write_text(manifest.model_dump_json(indent=2), encoding="utf-8")
             logger.info("Wrote manifest to %s", video.parent / "manifest.json")
-        else:
+        elif args.command == "transcribe":
             _transcribe(args)
+        else:
+            _translate(args)
     except IngestError as exc:
         logger.error(str(exc))
         return 1
@@ -72,6 +77,40 @@ def _load_dotenv() -> None:
     except ImportError:
         return
     load_dotenv()
+
+
+def _load_dotenv_required() -> None:
+    if not Path(".env").is_file():
+        return
+    try:
+        from dotenv import load_dotenv
+    except ImportError as exc:
+        raise IngestError("python-dotenv is required when .env exists") from exc
+    load_dotenv()
+
+
+def _translate(args: argparse.Namespace) -> None:
+    work_dir = Path(args.work_dir)
+    input_path = work_dir / "segments.json"
+    if not input_path.is_file():
+        raise IngestError(f"Segments not found: {input_path}")
+    _load_dotenv_required()
+    if not os.getenv("GEMINI_API_KEY"):
+        raise IngestError("GEMINI_API_KEY is required for translation")
+    from dubber.models import Segment
+    from dubber.translate import translate_segments
+    data = json.loads(input_path.read_text(encoding="utf-8"))
+    segments = [Segment(**item) for item in data.get("segments", [])]
+    for language in args.lang:
+        try:
+            translated = translate_segments(segments, language, data.get("language", ""))
+        except Exception as exc:
+            raise IngestError(f"Translation failed: {exc}") from exc
+        output = {"language": data.get("language"), "target_language": language,
+                  "segments": [segment.model_dump() for segment in translated]}
+        (work_dir / f"segments.{language}.json").write_text(
+            json.dumps(output, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
 
 
 if __name__ == "__main__":

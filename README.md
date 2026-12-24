@@ -28,3 +28,11 @@ python -m pip install -r worker\requirements-ml.txt
 $env:HF_TOKEN = "your_huggingface_token"
 python -m dubber.cli transcribe work\<video-id> --model small --num-speakers 2
 ```
+
+## Step 3: translation
+
+Create a `.env` file with `GEMINI_API_KEY=your_key`. Optionally set `GEMINI_MODEL`; an empty value defaults to `gemini-3.8-flash`. Then translate to one or more languages:
+
+```powershell
+python -m dubber.cli translate work\<video-id> --lang hi --lang mr
+```
