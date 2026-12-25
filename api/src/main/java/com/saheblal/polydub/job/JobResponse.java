@@ -6,9 +6,11 @@ import java.util.List;
 import java.util.UUID;
 
 public record JobResponse(UUID id, String sourceUrl, List<String> languages, Integer numSpeakers,
-                          JobStatus status, String error, String workerJobId, Instant createdAt, Instant updatedAt) {
+        JobStatus status, String error, String workerJobId, Instant createdAt, Instant updatedAt) {
+
     static JobResponse from(Job job) {
         return new JobResponse(job.getId(), job.getSourceUrl(), Arrays.asList(job.getLanguages().split(",")),
-                job.getNumSpeakers(), job.getStatus(), job.getError(), job.getWorkerJobId(), job.getCreatedAt(), job.getUpdatedAt());
+                job.getNumSpeakers(), job.getStatus(), job.getError(), job.getWorkerJobId(), job.getCreatedAt(),
+                job.getUpdatedAt());
     }
 }
