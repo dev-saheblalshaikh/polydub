@@ -57,7 +57,11 @@ cd api
 .\mvnw.cmd spring-boot:run
 ```
 
-The API exposes `POST /api/jobs`, `GET /api/jobs/{id}`, and paged `GET /api/jobs`.
+The API exposes `POST /api/jobs`, `GET /api/jobs/{id}`, paged `GET /api/jobs`, and streamed downloads at `GET /api/jobs/{id}/output/{lang}`. For example:
+
+```powershell
+Invoke-WebRequest http://127.0.0.1:8080/api/jobs/<job-id>/output/hi -OutFile output-hi.mp4
+```
 
 ## Step 8b: worker dispatch
 
@@ -68,7 +72,7 @@ Run the Python worker and Spring API together. The API defaults to `http://127.0
 python -m uvicorn dubber.api:app --host 127.0.0.1 --port 8000
 # Terminal 2, after configuring MySQL
 cd api
-mvn spring-boot:run
+.\mvnw.cmd spring-boot:run
 ```
 
 ## Step 3: translation

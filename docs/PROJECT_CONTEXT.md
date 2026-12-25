@@ -40,8 +40,8 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 | 6 | Colab notebook, test cleanup | POSTPONED | |
 | 7 | FastAPI worker wrapper | DONE | bf1533a |
 | 8a | Spring Boot API skeleton + MySQL + Flyway | DONE | 6a5d210 |
-| 8b | Spring Boot worker dispatch | DONE | |
-| 8c | Spring Boot production hardening | TODO | |
+| 8b | Spring Boot worker dispatch | DONE | 14f28e5 |
+| 8c | Spring Boot production hardening | IN PROGRESS | |
 | 9 | Docker Compose | TODO | |
 | 10 | CI, README, demo video, deployment, final project doc | TODO | |
 
@@ -69,6 +69,7 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 - Step 8a: Added the Spring Boot 4.2.1 Java 25 API skeleton with JPA, Flyway, MySQL, H2 MockMvc tests, and environment-based database configuration. The Flyway starter provides migration auto-configuration; H2 validates the real migration against the entity in tests.
 - Step 8b: Added a RestClient worker integration and fixed-delay DB poller for queued submission and running-job status updates. Added `spring-boot-starter-restclient` because the API needs an HTTP client for worker dispatch.
 - Step 8b follow-up: Worker IDs are opaque strings, with V3 widening the already-applied worker ID column; ambiguous successful POST responses fail permanently to prevent resubmission, while refused connections remain retryable.
+- Step 8c: Added streamed worker output downloads, field-specific request errors, capped descending page DTOs, and configurable dispatcher tests.
 
 ## Open issues
 - Marathi ASR accuracy may be weak: needs manual check.

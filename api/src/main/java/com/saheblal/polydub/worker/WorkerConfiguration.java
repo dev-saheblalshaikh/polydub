@@ -19,6 +19,10 @@ public class WorkerConfiguration {
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(
                 HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(connect).build());
         factory.setReadTimeout(read);
-        return new WorkerClient(RestClient.builder().baseUrl(url).requestFactory(factory).build());
+        JdkClientHttpRequestFactory outputFactory = new JdkClientHttpRequestFactory(
+                HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(connect).build());
+        outputFactory.setReadTimeout(Duration.ofHours(1));
+        return new WorkerClient(RestClient.builder().baseUrl(url).requestFactory(factory).build(),
+                RestClient.builder().baseUrl(url).requestFactory(outputFactory).build());
     }
 }

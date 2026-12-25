@@ -5,6 +5,9 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientException;
+import org.springframework.http.HttpStatus;
+import java.io.IOException;
+import java.io.OutputStream;
 import java.net.ConnectException;
 import java.net.NoRouteToHostException;
 import java.net.UnknownHostException;
@@ -12,7 +15,22 @@ import java.util.List;
 
 public class WorkerClient {
     private final RestClient client;
-    public WorkerClient(RestClient client) { this.client = client; }
+    private final RestClient outputClient;
+    public WorkerClient(RestClient client) { this(client, client); }
+    public WorkerClient(RestClient client, RestClient outputClient) { this.client = client; this.outputClient = outputClient; }
+
+    public void streamOutput(String workerJobId, String language, OutputStream output) {
+        try {
+            outputClient.get().uri("/jobs/{id}/output/{lang}", workerJobId, language).exchange((request, response) -> {
+                if (response.getStatusCode().value() == 404) throw new WorkerOutputNotFoundException();
+                if (!response.getStatusCode().is2xxSuccessful()) throw new WorkerUnavailableException("Worker returned " + response.getStatusCode().value(), null);
+                try { response.getBody().transferTo(output); return null; }
+                catch (IOException ex) { throw new WorkerUnavailableException("Worker output stream failed", ex); }
+            });
+        } catch (WorkerOutputNotFoundException | WorkerUnavailableException ex) { throw ex;
+        } catch (ResourceAccessException ex) { throw new WorkerUnavailableException("Worker unavailable", ex);
+        } catch (RestClientException ex) { throw new WorkerUnavailableException("Worker output request failed", ex); }
+    }
 
     public String submit(Job job) {
         try {
