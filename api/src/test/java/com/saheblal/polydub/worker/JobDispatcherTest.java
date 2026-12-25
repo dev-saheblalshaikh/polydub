@@ -1,0 +1,63 @@
+package com.saheblal.polydub.worker;
+
+import com.saheblal.polydub.job.*;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import java.util.List;
+import java.util.UUID;
+import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+@ExtendWith(MockitoExtension.class)
+class JobDispatcherTest {
+    @Mock JobRepository repository;
+    @Mock WorkerClient worker;
+
+    @Test void queuedJobBecomesRunning() {
+        Job job = job(JobStatus.QUEUED); String workerId = "0123456789abcdef0123456789abcdef";
+        when(repository.findByStatusOrderByCreatedAtAsc(JobStatus.QUEUED)).thenReturn(List.of(job));
+        when(repository.findByStatusOrderByCreatedAtAsc(JobStatus.RUNNING)).thenReturn(List.of());
+        when(worker.submit(job)).thenReturn(workerId);
+        new JobDispatcher(repository, worker).dispatch();
+        assertEquals(JobStatus.RUNNING, job.getStatus()); assertEquals(workerId, job.getWorkerJobId()); verify(repository).save(job);
+    }
+
+    @Test void runningJobPollsToDoneOrFailed() {
+        Job done = job(JobStatus.RUNNING); done.setWorkerJobId("0123456789abcdef0123456789abcdef");
+        Job failed = job(JobStatus.RUNNING); failed.setWorkerJobId("fedcba9876543210fedcba9876543210");
+        when(repository.findByStatusOrderByCreatedAtAsc(JobStatus.QUEUED)).thenReturn(List.of());
+        when(repository.findByStatusOrderByCreatedAtAsc(JobStatus.RUNNING)).thenReturn(List.of(done, failed));
+        when(worker.status(done.getWorkerJobId())).thenReturn(new WorkerStatus("DONE", null));
+        when(worker.status(failed.getWorkerJobId())).thenReturn(new WorkerStatus("FAILED", "bad"));
+        new JobDispatcher(repository, worker).dispatch();
+        assertEquals(JobStatus.DONE, done.getStatus()); assertEquals(JobStatus.FAILED, failed.getStatus()); assertEquals("bad", failed.getError());
+    }
+
+    @Test void unavailableWorkerKeepsQueuedAndBadRequestFails() {
+        Job retry = job(JobStatus.QUEUED); Job rejected = job(JobStatus.QUEUED);
+        when(repository.findByStatusOrderByCreatedAtAsc(JobStatus.QUEUED)).thenReturn(List.of(retry, rejected));
+        when(repository.findByStatusOrderByCreatedAtAsc(JobStatus.RUNNING)).thenReturn(List.of());
+        when(worker.submit(retry)).thenThrow(new WorkerUnavailableException("offline", null));
+        when(worker.submit(rejected)).thenThrow(new WorkerRejectedException("HTTP 400"));
+        new JobDispatcher(repository, worker).dispatch();
+        assertEquals(JobStatus.QUEUED, retry.getStatus()); assertEquals(JobStatus.FAILED, rejected.getStatus());
+    }
+
+    @Test void ambiguousSubmissionFailsInsteadOfBeingResubmitted() {
+        Job job = job(JobStatus.QUEUED);
+        when(repository.findByStatusOrderByCreatedAtAsc(JobStatus.QUEUED)).thenReturn(List.of(job), List.of());
+        when(repository.findByStatusOrderByCreatedAtAsc(JobStatus.RUNNING)).thenReturn(List.of(), List.of());
+        when(worker.submit(job)).thenThrow(new WorkerSubmissionUnknownException("unreadable response"));
+
+        JobDispatcher dispatcher = new JobDispatcher(repository, worker);
+        dispatcher.dispatch();
+        dispatcher.dispatch();
+
+        assertEquals(JobStatus.FAILED, job.getStatus());
+        verify(worker, times(1)).submit(job);
+    }
+
+    private Job job(JobStatus status) { Job job = new Job(UUID.randomUUID(), "https://youtu.be/x", "hi", null); job.setStatus(status); return job; }
+}

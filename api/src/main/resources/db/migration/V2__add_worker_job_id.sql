@@ -1,0 +1,1 @@
+ALTER TABLE jobs ADD COLUMN worker_job_id BINARY(16) NULL;

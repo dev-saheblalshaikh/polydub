@@ -1,0 +1,1 @@
+ALTER TABLE jobs MODIFY COLUMN worker_job_id VARCHAR(64) NULL;

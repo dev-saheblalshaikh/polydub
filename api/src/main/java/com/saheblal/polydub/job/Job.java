@@ -13,6 +13,7 @@ public class Job {
     @Column(nullable = false) private String sourceUrl;
     @Column(nullable = false) private String languages;
     private Integer numSpeakers;
+    private String workerJobId;
     @Enumerated(EnumType.STRING) @JdbcTypeCode(SqlTypes.VARCHAR) @Column(nullable = false) private JobStatus status;
     @Column(length = 2000) private String error;
     @Column(nullable = false) private Instant createdAt;
@@ -28,6 +29,10 @@ public class Job {
     public String getSourceUrl() { return sourceUrl; }
     public String getLanguages() { return languages; }
     public Integer getNumSpeakers() { return numSpeakers; }
+    public String getWorkerJobId() { return workerJobId; }
+    public void setWorkerJobId(String workerJobId) { this.workerJobId = workerJobId; }
+    public void setStatus(JobStatus status) { this.status = status; }
+    public void setError(String error) { this.error = error; }
     public JobStatus getStatus() { return status; }
     public String getError() { return error; }
     public Instant getCreatedAt() { return createdAt; }

@@ -59,6 +59,18 @@ cd api
 
 The API exposes `POST /api/jobs`, `GET /api/jobs/{id}`, and paged `GET /api/jobs`.
 
+## Step 8b: worker dispatch
+
+Run the Python worker and Spring API together. The API defaults to `http://127.0.0.1:8000`; override it with `POLYDUB_WORKER_URL` if needed.
+
+```powershell
+# Terminal 1
+python -m uvicorn dubber.api:app --host 127.0.0.1 --port 8000
+# Terminal 2, after configuring MySQL
+cd api
+mvn spring-boot:run
+```
+
 ## Step 3: translation
 
 Create a `.env` file with `GEMINI_API_KEY=your_key`. Optionally set `GEMINI_MODEL`; an empty value defaults to `gemini-3.8-flash`. Then translate to one or more languages:
