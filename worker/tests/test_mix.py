@@ -15,8 +15,8 @@ def test_plan_timing_fit_and_speedup():
         {"start": 0, "end": 1, "duration": 0.5},
         {"start": 1, "end": 2, "duration": 2.5},
     ], 3)
-    assert plan[0]["speed"] == 1.0
-    assert plan[1]["speed"] == 1.25
+    assert plan[0]["speed"] == 0.9
+    assert plan[1]["speed"] == 1.35
 
 
 def test_plan_timing_cap_delays_next_and_skips():
@@ -36,6 +36,11 @@ def test_delayed_clip_uses_actual_start_for_speedup():
     ], 3)
     assert plan[1]["delay"] > 0
     assert plan[1]["speed"] == 1.35
+
+
+def test_short_clip_slows_toward_original_duration():
+    plan = plan_timing([{"start": 0, "end": 2, "duration": 1}], 4)
+    assert plan[0]["speed"] == 0.9
 
 
 def test_fit_filter_has_no_stop_periods():

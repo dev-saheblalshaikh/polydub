@@ -4,7 +4,7 @@ from unittest.mock import patch
 import pytest
 
 from dubber.models import Segment
-from dubber.translate import translate_segments
+from dubber.translate import group_segments, translate_segments
 
 
 class FakeResponse:
@@ -37,6 +37,44 @@ def test_translation_batches_by_20_and_includes_durations():
     assert len(client.prompts) == 2
     assert '"duration": 1' in client.prompts[0]["contents"]
     assert result[-1].translation == "last"
+
+
+def test_translation_prompt_includes_speaker_gender():
+    client = FakeClient([{"translations": [{"id": "0", "text": "मैं गया"}]}])
+    translate_segments(
+        [Segment(start=0, end=1, speaker="SPEAKER_00", text="I went")],
+        "hi", "en", api_key="secret", client=client,
+        speaker_genders={"SPEAKER_00": "male"},
+    )
+    prompt = client.prompts[0]["contents"]
+    assert '"speaker": "SPEAKER_00"' in prompt
+    assert '"speaker_gender": "male"' in prompt
+    assert "First-person verbs and adjectives must agree with speaker_gender" in prompt
+    assert "Do not include speaker or speaker_gender in the output" in prompt
+    assert "formal 'aap' style in Hindi" in prompt
+    assert "equivalent formal style in Marathi" in prompt
+
+
+def test_group_segments_same_speaker_gap_and_duration():
+    source = [
+        Segment(start=0, end=1, speaker="A", text="First"),
+        Segment(start=1.5, end=2, speaker="A", text="second"),
+        Segment(start=2.5, end=3, speaker="B", text="other"),
+    ]
+    grouped = group_segments(source)
+    assert len(grouped) == 2
+    assert grouped[0].start == 0
+    assert grouped[0].end == 2
+    assert grouped[0].text == "First second"
+    assert len(source) == 3
+
+
+def test_group_segments_respects_thirty_second_limit():
+    source = [
+        Segment(start=0, end=20, speaker="A", text="First"),
+        Segment(start=20.5, end=31, speaker="A", text="second"),
+    ]
+    assert len(group_segments(source)) == 2
 
 
 def test_translation_retries_missing_ids():

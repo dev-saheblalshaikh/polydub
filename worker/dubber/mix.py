@@ -20,7 +20,10 @@ def plan_timing(entries: list[dict[str, Any]], video_duration: float) -> list[di
         slot_end = float(spoken[index + 1]["start"]) if index + 1 < len(spoken) else video_duration
         slot = slot_end - start
         duration = float(entry.get("duration", entry["end"] - entry["start"]))
-        speed = min(1.35, max(1.0, duration / slot)) if slot > 0 else 1.35
+        original_duration = max(0.0, float(entry["end"]) - float(entry["start"]))
+        target_speed = max(0.9, duration / original_duration) if original_duration > 0 else 1.0
+        required_speed = duration / slot if slot > 0 else 1.35
+        speed = min(1.35, max(target_speed, required_speed, 0.9))
         fitted_duration = duration / speed
         end = start + fitted_duration
         delay = max(0.0, start - original_start)

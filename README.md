@@ -49,8 +49,10 @@ Step 5 uses the system `ffmpeg` and `ffprobe`; no additional Python dependencies
 Create a `.env` file with `GEMINI_API_KEY=your_key`. Optionally set `GEMINI_MODEL`; an empty value defaults to `gemini-3.8-flash`. Then translate to one or more languages:
 
 ```powershell
-python -m dubber.cli translate work\<video-id> --lang hi --lang mr
+python -m dubber.cli translate work\<video-id> --lang hi --lang mr --gender SPEAKER_00=male
 ```
+
+Translation groups nearby same-speaker segments before sending them to Gemini and uses formal `aap` style in Hindi and the equivalent formal style in Marathi.
 
 ## Step 4: text to speech
 

@@ -27,6 +27,7 @@ def main() -> int:
     translate = commands.add_parser("translate")
     translate.add_argument("work_dir")
     translate.add_argument("--lang", action="append", choices=["en", "hi", "mr"], required=True)
+    translate.add_argument("--gender", action="append", default=[])
     tts = commands.add_parser("tts")
     tts.add_argument("work_dir")
     tts.add_argument("--lang", action="append", choices=["en", "hi", "mr"], required=True)
@@ -122,12 +123,24 @@ def _translate(args: argparse.Namespace) -> None:
     if not os.getenv("GEMINI_API_KEY"):
         raise IngestError("GEMINI_API_KEY is required for translation")
     from dubber.models import Segment
-    from dubber.translate import translate_segments
+    from dubber.translate import group_segments, translate_segments
+    from dubber.voices import assign_voices
     data = json.loads(input_path.read_text(encoding="utf-8"))
-    segments = [Segment(**item) for item in data.get("segments", [])]
+    segments = group_segments([Segment(**item) for item in data.get("segments", [])])
+    overrides = _parse_gender_overrides(args.gender)
+    manifest = json.loads((work_dir / "manifest.json").read_text(encoding="utf-8"))
+    audio_path = Path(manifest.get("audio_path") or work_dir / "audio.wav")
+    if not audio_path.is_file():
+        raise IngestError(f"Audio not found: {audio_path}")
+    speakers = {segment.speaker for segment in segments}
+    unknown = set(overrides) - speakers
+    if unknown:
+        raise IngestError(f"Unknown gender override speaker: {sorted(unknown)[0]}")
+    gender_records = assign_voices(audio_path, [segment.model_dump() for segment in segments], "en", overrides)
+    speaker_genders = {record["speaker"]: record["gender"] for record in gender_records}
     for language in args.lang:
         try:
-            translated = translate_segments(segments, language, data.get("language", ""))
+            translated = translate_segments(segments, language, data.get("language", ""), speaker_genders=speaker_genders)
         except Exception as exc:
             raise IngestError(f"Translation failed: {exc}") from exc
         output = {"language": data.get("language"), "target_language": language,
@@ -146,14 +159,7 @@ def _tts(args: argparse.Namespace) -> None:
     audio_path = Path(manifest.get("audio_path") or work_dir / "audio.wav")
     if not audio_path.is_file():
         raise IngestError(f"Audio not found: {audio_path}")
-    overrides: dict[str, str] = {}
-    for value in args.gender:
-        if "=" not in value:
-            raise IngestError("Gender override must be SPEAKER=female or SPEAKER=male")
-        speaker, gender = value.split("=", 1)
-        if not speaker or gender not in {"male", "female"}:
-            raise IngestError("Gender override must use male or female")
-        overrides[speaker] = gender
+    overrides = _parse_gender_overrides(args.gender)
     from dubber.tts import synthesize_segments
     from dubber.voices import assign_voices
     for language in args.lang:
@@ -182,6 +188,18 @@ def _tts(args: argparse.Namespace) -> None:
         (work_dir / "tts" / language / "manifest.json").write_text(
             json.dumps(tts_manifest, indent=2), encoding="utf-8"
         )
+
+
+def _parse_gender_overrides(values: list[str]) -> dict[str, str]:
+    overrides: dict[str, str] = {}
+    for value in values:
+        if "=" not in value:
+            raise IngestError("Gender override must be SPEAKER=female or SPEAKER=male")
+        speaker, gender = value.split("=", 1)
+        if not speaker or gender not in {"male", "female"}:
+            raise IngestError("Gender override must use male or female")
+        overrides[speaker] = gender
+    return overrides
 
 
 def _mix(args: argparse.Namespace) -> None:

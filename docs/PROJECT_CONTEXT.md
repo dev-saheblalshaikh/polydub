@@ -60,6 +60,8 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 - Commit 3fada1c: added the VAD toggle and transcription diagnostics.
 - Fixed zero-length-word diarization fallback to use the true gap to each turn.
 - Step 5: Added pure timing planning, silence-trimmed WAV fitting, wave-based assembly, AAC muxing, and the end-to-end `dub` command using only ffmpeg, ffprobe, and stdlib wave.
+- Translation now propagates inferred or overridden speaker gender to Gemini so Hindi and Marathi grammatical forms agree with each speaker.
+- Translation groups nearby same-speaker segments for context without modifying `segments.json`; formal address is requested for Hindi and Marathi.
 
 ## Open issues
 - Marathi ASR accuracy may be weak: needs manual check.
