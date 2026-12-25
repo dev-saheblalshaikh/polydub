@@ -1,0 +1,84 @@
+import json
+import subprocess
+import time
+from pathlib import Path
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+
+from dubber.api import create_app
+
+
+def _wait_for_status(client: TestClient, job_id: str, status: str) -> dict:
+    for _ in range(30):
+        result = client.get(f"/jobs/{job_id}").json()
+        if result["status"] == status:
+            return result
+        time.sleep(0.01)
+    return result
+
+
+def test_job_validation(tmp_path: Path):
+    client = TestClient(create_app(tmp_path / "jobs"))
+    assert client.post("/jobs", json={"url": "local.mp4", "languages": ["hi"]}).status_code == 422
+    assert client.post("/jobs", json={"url": "https://youtu.be/x", "languages": []}).status_code == 422
+    assert client.post("/jobs", json={"url": "https://youtu.be/x", "languages": ["xx"]}).status_code == 422
+
+
+def test_job_status_download_and_failure(tmp_path: Path):
+    def completed(command, **kwargs):
+        output_root = Path(command[command.index("--out") + 1])
+        output_root.joinpath("video-id").mkdir(parents=True, exist_ok=True)
+        output_root.joinpath("video-id", "output.hi.mp4").write_bytes(b"video")
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    with patch("dubber.api.subprocess.run", side_effect=completed) as run:
+        client = TestClient(create_app(tmp_path / "jobs"))
+        response = client.post("/jobs", json={"url": "https://youtu.be/x", "languages": ["hi"], "genders": {"A": "female"}})
+        assert response.status_code == 202
+        job_id = response.json()["id"]
+        assert _wait_for_status(client, job_id, "DONE")["status"] == "DONE"
+        command = run.call_args.args[0]
+        assert command[:4] == [command[0], "-m", "dubber.cli", "dub"]
+        assert "--out" in command
+        assert "A=female" in command
+
+    with patch("dubber.api.subprocess.run", return_value=subprocess.CompletedProcess([], 1, "", "bad input")):
+        client = TestClient(create_app(tmp_path / "failed"))
+        job_id = client.post("/jobs", json={"url": "https://youtu.be/x", "languages": ["en"]}).json()["id"]
+        result = _wait_for_status(client, job_id, "FAILED")
+        assert result["error"] == "bad input"
+
+
+def test_output_download_and_path_validation(tmp_path: Path):
+    root = tmp_path / "jobs"
+    client = TestClient(create_app(root))
+    job_id = "a" * 32
+    job_dir = root / job_id
+    job_dir.mkdir(parents=True)
+    (job_dir / "job.json").write_text(json.dumps({"id": job_id, "status": "DONE", "error": None}))
+    (job_dir / "video-id").mkdir()
+    (job_dir / "video-id" / "output.hi.mp4").write_bytes(b"video")
+    assert client.get(f"/jobs/{job_id}/output/hi").status_code == 200
+    assert client.get(f"/jobs/{job_id}/output/mr").status_code == 404
+    assert client.get("/jobs/not-valid/output/hi").status_code == 404
+
+
+def test_success_without_requested_output_is_failed(tmp_path: Path):
+    with patch("dubber.api.subprocess.run", return_value=subprocess.CompletedProcess([], 0, "", "")):
+        client = TestClient(create_app(tmp_path / "jobs"))
+        job_id = client.post("/jobs", json={"url": "https://youtu.be/x", "languages": ["mr"]}).json()["id"]
+        result = _wait_for_status(client, job_id, "FAILED")
+    assert result["error"] == "Missing output for language(s): mr"
+
+
+def test_restart_marks_unfinished_failed(tmp_path: Path):
+    root = tmp_path / "jobs"
+    job_id = "b" * 32
+    job_dir = root / job_id
+    job_dir.mkdir(parents=True)
+    (job_dir / "job.json").write_text(json.dumps({"id": job_id, "status": "RUNNING", "error": None}))
+    client = TestClient(create_app(root))
+    result = client.get(f"/jobs/{job_id}").json()
+    assert result["status"] == "FAILED"
+    assert "restart" in result["error"]

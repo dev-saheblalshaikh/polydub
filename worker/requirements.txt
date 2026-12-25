@@ -1,3 +1,6 @@
 yt-dlp[default]
 pydantic
 pytest
+fastapi
+uvicorn
+httpx

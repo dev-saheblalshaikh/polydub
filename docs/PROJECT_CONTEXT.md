@@ -36,9 +36,9 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 | 2 | ASR + diarization -> segments JSON | DONE | 49b5f8e |
 | 3 | Translation (Gemini, glossary) EN/HI/MR | DONE | 122f9fd |
 | 4 | TTS (edge-tts), gender -> voice mapping | DONE | 30a5fbf |
-| 5 | Time-fit, mix, mux; end-to-end CLI | DONE | |
-| 6 | Colab notebook, test cleanup | TODO | |
-| 7 | FastAPI worker wrapper | TODO | |
+| 5 | Time-fit, mix, mux; end-to-end CLI | DONE | 01c72f4 |
+| 6 | Colab notebook, test cleanup | POSTPONED | |
+| 7 | FastAPI worker wrapper | DONE | |
 | 8 | Spring Boot API + MySQL + Flyway + async dispatch | TODO | |
 | 9 | Docker Compose | TODO | |
 | 10 | CI, README, demo video, deployment, final project doc | TODO | |
@@ -62,6 +62,8 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 - Step 5: Added pure timing planning, silence-trimmed WAV fitting, wave-based assembly, AAC muxing, and the end-to-end `dub` command using only ffmpeg, ffprobe, and stdlib wave.
 - Translation now propagates inferred or overridden speaker gender to Gemini so Hindi and Marathi grammatical forms agree with each speaker.
 - Translation groups nearby same-speaker segments for context without modifying `segments.json`; formal address is requested for Hindi and Marathi.
+- Step 7: Added a single-worker FastAPI job wrapper with durable status, restart recovery, strict URL/output validation, and subprocess-based CLI dispatch. Added `fastapi`/`uvicorn` for the API and `httpx` for TestClient tests.
+- Step 5 follow-up: 5a62d96.
 
 ## Open issues
 - Marathi ASR accuracy may be weak: needs manual check.

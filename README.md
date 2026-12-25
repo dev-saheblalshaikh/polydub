@@ -54,6 +54,16 @@ python -m dubber.cli translate work\<video-id> --lang hi --lang mr --gender SPEA
 
 Translation groups nearby same-speaker segments before sending them to Gemini and uses formal `aap` style in Hindi and the equivalent formal style in Marathi.
 
+## Step 7: FastAPI wrapper
+
+Run the API locally on loopback:
+
+```powershell
+python -m uvicorn dubber.api:app --host 127.0.0.1 --port 8000
+```
+
+Submit a YouTube job with `POST /jobs` using JSON such as `{"url":"https://youtu.be/FbqLIwpj7uU","languages":["hi","mr"]}`, then poll `GET /jobs/<id>` and download `GET /jobs/<id>/output/<lang>` when complete.
+
 ## Step 4: text to speech
 
 Synthesize translated segments with automatic gender estimation, or override a speaker:
