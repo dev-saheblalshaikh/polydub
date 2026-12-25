@@ -35,7 +35,7 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 | 1 | Skeleton + ingest CLI (yt-dlp, ffmpeg) + tests + CI | DONE | cd1bc2f |
 | 2 | ASR + diarization -> segments JSON | DONE | 49b5f8e |
 | 3 | Translation (Gemini, glossary) EN/HI/MR | DONE | 122f9fd |
-| 4 | TTS (edge-tts), gender -> voice mapping | DONE | |
+| 4 | TTS (edge-tts), gender -> voice mapping | DONE | 30a5fbf |
 | 5 | Time-fit, mix, mux; end-to-end CLI | TODO | |
 | 6 | Colab notebook, test cleanup | TODO | |
 | 7 | FastAPI worker wrapper | TODO | |
@@ -56,10 +56,14 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 - Step 3: Added Gemini translation with 20-segment batches, JSON validation/retries, glossary preservation, sentence-aware merging, and repeatable translation CLI targets.
 - Step 4: Added lazy pitch-based gender estimation, language voice mapping, pitch offsets, edge-TTS synthesis manifests, and repeatable TTS CLI targets. Tests use fake pitch/TTS functions.
 - Transcription diagnostics: added `--no-vad`, saved raw diarization turns to `turns.json`, and smoothed isolated middle-word speaker flips.
+- Commit 6589e99: retried Edge TTS connection errors.
+- Commit 3fada1c: added the VAD toggle and transcription diagnostics.
+- Fixed zero-length-word diarization fallback to use the true gap to each turn.
 
 ## Open issues
 - Marathi ASR accuracy may be weak: needs manual check.
 - Marathi TTS voices: confirm edge-tts availability at Step 4.
+- On short clips with laughter and overlap (`s-1eJMrSF1c`), Whisper medium drops lines even with `--no-vad`, and diarization merges two speakers. Accepted as a known limitation for now.
 
 ## Step 2 decision
 - Use `pyannote/speaker-diarization-community-1` and pass waveform data loaded by soundfile to avoid pyannote file decoding issues on Windows.

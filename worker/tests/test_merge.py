@@ -35,3 +35,13 @@ def test_merge_keeps_single_middle_word_with_surrounding_speaker():
     result = merge_words(words, turns)
     assert len(result) == 1
     assert result[0].speaker == "A"
+
+
+def test_zero_length_word_inside_turn_uses_containing_speaker():
+    turns = [
+        {"start": 54.064, "end": 54.132, "speaker": "SPEAKER_01"},
+        {"start": 54.132, "end": 59.937, "speaker": "SPEAKER_00"},
+    ]
+    words = [{"start": 56.66, "end": 56.66, "text": "word"}]
+    result = merge_words(words, turns)
+    assert result[0].speaker == "SPEAKER_00"

@@ -10,7 +10,10 @@ def _speaker_for_word(word: dict, turns: list[dict]) -> str:
         best_overlap, best_turn = max(overlaps, key=lambda item: item[0])
         if best_overlap > 0:
             return str(best_turn["speaker"])
-        nearest = min(turns, key=lambda t: min(abs(start - t["end"]), abs(end - t["start"])))
+        nearest = min(
+            turns,
+            key=lambda t: max(float(t["start"]) - end, start - float(t["end"]), 0.0),
+        )
         return str(nearest["speaker"])
     return "unknown"
 
