@@ -70,6 +70,7 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 - Step 8b: Added a RestClient worker integration and fixed-delay DB poller for queued submission and running-job status updates. Added `spring-boot-starter-restclient` because the API needs an HTTP client for worker dispatch.
 - Step 8b follow-up: Worker IDs are opaque strings, with V3 widening the already-applied worker ID column; ambiguous successful POST responses fail permanently to prevent resubmission, while refused connections remain retryable.
 - Step 8c: Added streamed worker output downloads, field-specific request errors, capped descending page DTOs, and configurable dispatcher tests.
+- CI follow-up: Made FastAPI `job.json` status updates atomic to prevent polling an empty file during background-worker writes. Tests: `50 passed`.
 
 ## Open issues
 - Marathi ASR accuracy may be weak: needs manual check.

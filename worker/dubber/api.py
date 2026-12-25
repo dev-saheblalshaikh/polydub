@@ -43,7 +43,7 @@ class JobStore:
                 continue
             if job.get("status") in {"QUEUED", "RUNNING"}:
                 job.update(status="FAILED", error="Job interrupted by worker restart")
-                path.write_text(json.dumps(job, indent=2), encoding="utf-8")
+                self._write_job(path, job)
 
     def create(self, request: JobRequest) -> str:
         job_id = uuid.uuid4().hex
@@ -58,7 +58,16 @@ class JobStore:
         path = self.root / job_id / "job.json"
         job = json.loads(path.read_text(encoding="utf-8"))
         job.update(values)
-        path.write_text(json.dumps(job, indent=2), encoding="utf-8")
+        self._write_job(path, job)
+
+    @staticmethod
+    def _write_job(path: Path, job: dict[str, Any]) -> None:
+        temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+        try:
+            temporary.write_text(json.dumps(job, indent=2), encoding="utf-8")
+            temporary.replace(path)
+        finally:
+            temporary.unlink(missing_ok=True)
 
     def _run(self) -> None:
         while True:
