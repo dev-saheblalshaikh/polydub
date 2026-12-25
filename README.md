@@ -49,7 +49,7 @@ Step 5 uses the system `ffmpeg` and `ffprobe`; no additional Python dependencies
 Create the MySQL database, then run the API from `api/`:
 
 ```powershell
-mysql -u root -p -e "CREATE DATABASE polydub"
+mysql -u root -p -e "CREATE DATABASE polydub; CREATE USER 'polydub'@'localhost' IDENTIFIED BY 'your_password'; GRANT ALL PRIVILEGES ON polydub.* TO 'polydub'@'localhost'; FLUSH PRIVILEGES;"
 $env:MYSQL_URL = "jdbc:mysql://localhost:3306/polydub"
 $env:MYSQL_USER = "polydub"
 $env:MYSQL_PASSWORD = "your_password"

@@ -1,17 +1,19 @@
 package com.saheblal.polydub.job;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.time.Instant;
 import java.util.UUID;
 
 @Entity
 @Table(name = "jobs")
 public class Job {
-    @Id private UUID id;
+    @Id @JdbcTypeCode(SqlTypes.BINARY) private UUID id;
     @Column(nullable = false) private String sourceUrl;
     @Column(nullable = false) private String languages;
     private Integer numSpeakers;
-    @Enumerated(EnumType.STRING) @Column(nullable = false) private JobStatus status;
+    @Enumerated(EnumType.STRING) @JdbcTypeCode(SqlTypes.VARCHAR) @Column(nullable = false) private JobStatus status;
     @Column(length = 2000) private String error;
     @Column(nullable = false) private Instant createdAt;
     @Column(nullable = false) private Instant updatedAt;
