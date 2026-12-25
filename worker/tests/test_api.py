@@ -23,6 +23,7 @@ def test_job_validation(tmp_path: Path):
     assert client.post("/jobs", json={"url": "local.mp4", "languages": ["hi"]}).status_code == 422
     assert client.post("/jobs", json={"url": "https://youtu.be/x", "languages": []}).status_code == 422
     assert client.post("/jobs", json={"url": "https://youtu.be/x", "languages": ["xx"]}).status_code == 422
+    assert client.post("/jobs", json={"url": "https://example.com/x", "languages": ["hi"]}).status_code == 422
 
 
 def test_job_status_download_and_failure(tmp_path: Path):

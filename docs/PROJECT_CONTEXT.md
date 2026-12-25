@@ -38,8 +38,10 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 | 4 | TTS (edge-tts), gender -> voice mapping | DONE | 30a5fbf |
 | 5 | Time-fit, mix, mux; end-to-end CLI | DONE | 01c72f4 |
 | 6 | Colab notebook, test cleanup | POSTPONED | |
-| 7 | FastAPI worker wrapper | DONE | |
-| 8 | Spring Boot API + MySQL + Flyway + async dispatch | TODO | |
+| 7 | FastAPI worker wrapper | DONE | bf1533a |
+| 8a | Spring Boot API skeleton + MySQL + Flyway | DONE | |
+| 8b | Spring Boot worker dispatch | TODO | |
+| 8c | Spring Boot production hardening | TODO | |
 | 9 | Docker Compose | TODO | |
 | 10 | CI, README, demo video, deployment, final project doc | TODO | |
 
@@ -64,6 +66,7 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 - Translation groups nearby same-speaker segments for context without modifying `segments.json`; formal address is requested for Hindi and Marathi.
 - Step 7: Added a single-worker FastAPI job wrapper with durable status, restart recovery, strict URL/output validation, and subprocess-based CLI dispatch. Added `fastapi`/`uvicorn` for the API and `httpx` for TestClient tests.
 - Step 5 follow-up: 5a62d96.
+- Step 8a: Added the Spring Boot 4.2.1 Java 25 API skeleton with JPA, Flyway, MySQL, H2 MockMvc tests, and environment-based database configuration. Dependencies are used for the HTTP API, validation, persistence, migrations, MySQL runtime, and H2 test database.
 
 ## Open issues
 - Marathi ASR accuracy may be weak: needs manual check.

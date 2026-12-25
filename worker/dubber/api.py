@@ -15,6 +15,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 LANGUAGES = {"en", "hi", "mr"}
+YOUTUBE_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"}
 JOB_ID = re.compile(r"^[a-f0-9]{32}$")
 
 
@@ -103,8 +104,8 @@ class JobStore:
 
 def _valid_request(request: JobRequest) -> None:
     parsed = urlparse(request.url)
-    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-        raise HTTPException(status_code=422, detail="url must be an http/https URL")
+    if parsed.scheme not in {"http", "https"} or parsed.hostname not in YOUTUBE_HOSTS:
+        raise HTTPException(status_code=422, detail="url must be a YouTube http/https URL")
     if any(language not in LANGUAGES for language in request.languages):
         raise HTTPException(status_code=422, detail="unsupported language")
     if any(gender not in {"male", "female"} for gender in request.genders.values()):

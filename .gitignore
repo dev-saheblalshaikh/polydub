@@ -14,3 +14,4 @@ work2/
 *.part
 .idea/
 .vscode/
+api/target/

@@ -44,6 +44,21 @@ python -m dubber.cli dub "https://youtu.be/FbqLIwpj7uU" --lang hi --lang mr --ou
 
 Step 5 uses the system `ffmpeg` and `ffprobe`; no additional Python dependencies are required. Original audio is replaced completely, so laughter and background sound are lost.
 
+## Step 8a: Spring Boot API
+
+Create the MySQL database, then run the API from `api/`:
+
+```powershell
+mysql -u root -p -e "CREATE DATABASE polydub"
+$env:MYSQL_URL = "jdbc:mysql://localhost:3306/polydub"
+$env:MYSQL_USER = "polydub"
+$env:MYSQL_PASSWORD = "your_password"
+cd api
+.\mvnw.cmd spring-boot:run
+```
+
+The API exposes `POST /api/jobs`, `GET /api/jobs/{id}`, and paged `GET /api/jobs`.
+
 ## Step 3: translation
 
 Create a `.env` file with `GEMINI_API_KEY=your_key`. Optionally set `GEMINI_MODEL`; an empty value defaults to `gemini-3.8-flash`. Then translate to one or more languages:
