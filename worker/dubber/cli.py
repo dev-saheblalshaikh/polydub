@@ -31,6 +31,18 @@ def main() -> int:
     tts.add_argument("work_dir")
     tts.add_argument("--lang", action="append", choices=["en", "hi", "mr"], required=True)
     tts.add_argument("--gender", action="append", default=[])
+    mix = commands.add_parser("mix")
+    mix.add_argument("work_dir")
+    mix.add_argument("--lang", action="append", choices=["en", "hi", "mr"], required=True)
+    dub = commands.add_parser("dub")
+    dub.add_argument("url_or_path")
+    dub.add_argument("--lang", action="append", choices=["en", "hi", "mr"], required=True)
+    dub.add_argument("--out", default="work")
+    dub.add_argument("--model", default="small")
+    dub.add_argument("--language")
+    dub.add_argument("--num-speakers", type=int)
+    dub.add_argument("--no-vad", action="store_true")
+    dub.add_argument("--gender", action="append", default=[])
     args = parser.parse_args()
     try:
         if args.command == "ingest":
@@ -43,8 +55,12 @@ def main() -> int:
             _transcribe(args)
         elif args.command == "translate":
             _translate(args)
-        else:
+        elif args.command == "tts":
             _tts(args)
+        elif args.command == "mix":
+            _mix(args)
+        else:
+            _dub(args)
     except IngestError as exc:
         logger.error(str(exc))
         return 1
@@ -166,6 +182,32 @@ def _tts(args: argparse.Namespace) -> None:
         (work_dir / "tts" / language / "manifest.json").write_text(
             json.dumps(tts_manifest, indent=2), encoding="utf-8"
         )
+
+
+def _mix(args: argparse.Namespace) -> None:
+    from dubber.mix import mix_language
+    for language in args.lang:
+        try:
+            mix_language(args.work_dir, language)
+        except RuntimeError as exc:
+            raise IngestError(str(exc)) from exc
+
+
+def _dub(args: argparse.Namespace) -> None:
+    from dubber.mix import mix_language
+    video = download_video(args.url_or_path, args.out)
+    audio = extract_audio(video, video.parent / "audio.wav")
+    manifest = JobManifest(source=args.url_or_path, work_dir=str(video.parent), audio_path=str(audio))
+    (video.parent / "manifest.json").write_text(manifest.model_dump_json(indent=2), encoding="utf-8")
+    args.work_dir = str(video.parent)
+    _transcribe(args)
+    _translate(args)
+    _tts(args)
+    for language in args.lang:
+        try:
+            mix_language(video.parent, language)
+        except RuntimeError as exc:
+            raise IngestError(str(exc)) from exc
 
 
 if __name__ == "__main__":

@@ -33,6 +33,17 @@ python -m dubber.cli transcribe work\<video-id> --model small --num-speakers 2 -
 
 The command also writes raw diarization turns to `work/<video-id>/turns.json`.
 
+## Step 5: time-fit, mix, and mux
+
+Mix existing TTS output and replace the source audio:
+
+```powershell
+python -m dubber.cli mix work\<video-id> --lang hi --lang mr
+python -m dubber.cli dub "https://youtu.be/FbqLIwpj7uU" --lang hi --lang mr --out work
+```
+
+Step 5 uses the system `ffmpeg` and `ffprobe`; no additional Python dependencies are required. Original audio is replaced completely, so laughter and background sound are lost.
+
 ## Step 3: translation
 
 Create a `.env` file with `GEMINI_API_KEY=your_key`. Optionally set `GEMINI_MODEL`; an empty value defaults to `gemini-3.8-flash`. Then translate to one or more languages:

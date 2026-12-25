@@ -6,3 +6,6 @@ build-backend = "setuptools.build_meta"
 name = "polydub-worker"
 version = "0.1.0"
 requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+markers = ["integration: requires local media tools"]

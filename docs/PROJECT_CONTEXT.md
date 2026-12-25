@@ -36,7 +36,7 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 | 2 | ASR + diarization -> segments JSON | DONE | 49b5f8e |
 | 3 | Translation (Gemini, glossary) EN/HI/MR | DONE | 122f9fd |
 | 4 | TTS (edge-tts), gender -> voice mapping | DONE | 30a5fbf |
-| 5 | Time-fit, mix, mux; end-to-end CLI | TODO | |
+| 5 | Time-fit, mix, mux; end-to-end CLI | DONE | |
 | 6 | Colab notebook, test cleanup | TODO | |
 | 7 | FastAPI worker wrapper | TODO | |
 | 8 | Spring Boot API + MySQL + Flyway + async dispatch | TODO | |
@@ -59,6 +59,7 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 - Commit 6589e99: retried Edge TTS connection errors.
 - Commit 3fada1c: added the VAD toggle and transcription diagnostics.
 - Fixed zero-length-word diarization fallback to use the true gap to each turn.
+- Step 5: Added pure timing planning, silence-trimmed WAV fitting, wave-based assembly, AAC muxing, and the end-to-end `dub` command using only ffmpeg, ffprobe, and stdlib wave.
 
 ## Open issues
 - Marathi ASR accuracy may be weak: needs manual check.
@@ -74,6 +75,9 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 
 ## Step 4 decisions
 - Use median voiced pitch with a 165 Hz threshold and preset neural voices; age-specific child/elderly voices are not supported.
+
+## Step 5 decision
+- Replace the original audio completely; laughter and background sound are lost.
 
 ## Interview Q&A
 - Why a queue/async instead of a blocking request? (to fill)
