@@ -23,6 +23,21 @@ function duration(job) {
     return `${minutes ? `${minutes}m ` : ""}${seconds}s`;
 }
 
+function parseTime(value) {
+    if (!value.trim()) return null;
+    const parts = value.trim().split(":");
+    if (parts.length > 3 || parts.some((part) => !/^\d+$/.test(part))) throw new Error("Time must be seconds, m:ss, or h:mm:ss.");
+    const numbers = parts.map(Number);
+    if (parts.length === 1) return numbers[0];
+    if (numbers.slice(1).some((part) => part >= 60)) throw new Error("Minutes and seconds must be less than 60.");
+    return parts.length === 2 ? numbers[0] * 60 + numbers[1] : numbers[0] * 3600 + numbers[1] * 60 + numbers[2];
+}
+
+function rangeLabel(job) {
+    if (job.startSeconds == null && job.endSeconds == null) return "Full video";
+    return `${job.startSeconds ?? 0}s – ${job.endSeconds == null ? "end" : `${job.endSeconds}s`}`;
+}
+
 function youtubeId(url) {
     try {
         const parsed = new URL(url);
@@ -61,6 +76,10 @@ function makeJob(job) {
     timing.className = "muted job-time";
     text(timing, `${new Date(job.createdAt).toLocaleString()} · ${job.status === "RUNNING" ? "Elapsed" : "Total"}: ${duration(job)}`);
     card.append(timing);
+    const range = document.createElement("p");
+    range.className = "muted";
+    text(range, rangeLabel(job));
+    card.append(range);
     if (job.status === "FAILED") {
         const error = document.createElement("p");
         error.className = "error";
@@ -222,9 +241,12 @@ form.addEventListener("submit", async (event) => {
         ...form.querySelectorAll("input[name=language]:checked"),
     ].map((input) => input.value);
     const speakers = form.elements.numSpeakers.value;
-    const body = { sourceUrl: form.elements.sourceUrl.value, languages };
-    if (speakers) body.numSpeakers = Number(speakers);
     try {
+        const body = { sourceUrl: form.elements.sourceUrl.value, languages };
+        if (speakers) body.numSpeakers = Number(speakers);
+        body.startSeconds = parseTime(form.elements.startTime.value);
+        body.endSeconds = parseTime(form.elements.endTime.value);
+        if (body.endSeconds != null && body.endSeconds <= (body.startSeconds ?? 0)) throw new Error("End time must be greater than start time.");
         const response = await fetch("/api/jobs", {
             method: "POST",
             headers: { "Content-Type": "application/json" },

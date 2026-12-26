@@ -1,0 +1,2 @@
+ALTER TABLE jobs ADD COLUMN start_seconds INT NULL;
+ALTER TABLE jobs ADD COLUMN end_seconds INT NULL;

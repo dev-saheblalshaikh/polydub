@@ -4,6 +4,7 @@ import sys
 import json
 import os
 import time
+import subprocess
 from pathlib import Path
 
 from dubber.ingest import IngestError, download_video, extract_audio
@@ -77,6 +78,8 @@ def main() -> int:
     dub.add_argument("--num-speakers", type=int)
     dub.add_argument("--no-vad", action="store_true")
     dub.add_argument("--gender", action="append", default=[])
+    dub.add_argument("--start", type=int)
+    dub.add_argument("--end", type=int)
     args = parser.parse_args()
     try:
         if args.command == "ingest":
@@ -279,6 +282,8 @@ def _dub(args: argparse.Namespace) -> None:
     languages = len(args.lang)
     _progress(5, "downloading")
     video = download_video(args.url_or_path, args.out)
+    if args.start is not None or args.end is not None:
+        _trim_source(video, args.start, args.end)
     audio = extract_audio(video, video.parent / "audio.wav")
     manifest = JobManifest(
         source=args.url_or_path, work_dir=str(video.parent), audio_path=str(audio)
@@ -301,6 +306,59 @@ def _dub(args: argparse.Namespace) -> None:
             raise IngestError(str(exc)) from exc
         _progress(70 + int(30 * (args.lang.index(language) + 1) / languages), "mixing")
     _progress(100, "done")
+
+
+def _trim_source(video: Path, start: int | None, end: int | None) -> None:
+    duration_result = subprocess.run(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-show_entries",
+            "format=duration",
+            "-of",
+            "default=noprint_wrappers=1:nokey=1",
+            str(video),
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if duration_result.returncode or not duration_result.stdout.strip():
+        raise IngestError("Could not determine the video length")
+    duration = float(duration_result.stdout.strip())
+    start_value = start or 0
+    if start_value >= duration:
+        raise IngestError("Start time is beyond the video length.")
+    end_value = min(end if end is not None else duration, duration)
+    if end_value <= start_value:
+        raise IngestError("End time must be greater than start time.")
+    temporary = video.with_name(".trimmed-source.mp4")
+    result = subprocess.run(
+        [
+            "ffmpeg",
+            "-y",
+            "-ss",
+            str(start_value),
+            "-to",
+            str(end_value),
+            "-i",
+            str(video),
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            str(temporary),
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode:
+        raise IngestError(f"ffmpeg failed to trim video: {result.stderr[-500:]}")
+    temporary.replace(video)
 
 
 if __name__ == "__main__":

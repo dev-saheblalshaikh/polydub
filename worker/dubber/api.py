@@ -13,7 +13,7 @@ from urllib.parse import urlparse
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 LANGUAGES = {"en", "hi", "mr"}
 YOUTUBE_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"}
@@ -25,6 +25,16 @@ class JobRequest(BaseModel):
     languages: list[str] = Field(min_length=1)
     num_speakers: int | None = None
     genders: dict[str, str] = Field(default_factory=dict)
+    start_seconds: int | None = Field(default=None, ge=0)
+    end_seconds: int | None = Field(default=None, gt=0)
+
+    @model_validator(mode="after")
+    def _validate_range(self) -> "JobRequest":
+        end = self.end_seconds
+        start = self.start_seconds or 0
+        if end is not None and end <= start:
+            raise ValueError("end_seconds must be greater than start_seconds")
+        return self
 
 
 class JobStore:
@@ -123,6 +133,10 @@ class JobStore:
                     command.extend(["--num-speakers", str(request.num_speakers)])
                 for speaker, gender in request.genders.items():
                     command.extend(["--gender", f"{speaker}={gender}"])
+                if request.start_seconds is not None:
+                    command.extend(["--start", str(request.start_seconds)])
+                if request.end_seconds is not None:
+                    command.extend(["--end", str(request.end_seconds)])
                 result = subprocess.run(
                     command,
                     check=False,

@@ -99,6 +99,37 @@ def test_cli_wiring_with_mocks(tmp_path: Path, monkeypatch):
     mix.assert_called_once()
 
 
+def test_cli_trim_range_before_extract(tmp_path: Path, monkeypatch):
+    from dubber.cli import main
+
+    monkeypatch.setattr(
+        "sys.argv",
+        ["dubber", "dub", "input.mp4", "--lang", "hi", "--start", "10", "--end", "20"],
+    )
+    source = tmp_path / "source.mp4"
+    source.write_bytes(b"video")
+
+    def ffmpeg(command, **kwargs):
+        if command[0] == "ffmpeg":
+            Path(command[-1]).write_bytes(b"trimmed")
+            return type("R", (), {"returncode": 0, "stdout": "", "stderr": ""})()
+        return type("R", (), {"returncode": 0, "stdout": "30", "stderr": ""})()
+
+    with (
+        patch("dubber.cli.download_video", return_value=source),
+        patch("dubber.cli.subprocess.run", side_effect=ffmpeg) as run,
+        patch("dubber.cli.extract_audio", return_value=tmp_path / "audio.wav"),
+        patch("dubber.cli._transcribe"),
+        patch("dubber.cli._translate"),
+        patch("dubber.cli._tts"),
+        patch("dubber.mix.mix_language"),
+    ):
+        (tmp_path / "audio.wav").write_bytes(b"audio")
+        assert main() == 0
+    assert run.call_args_list[0].args[0][0] == "ffprobe"
+    assert run.call_args_list[1].args[0][0] == "ffmpeg"
+
+
 def test_mix_language_accepts_tts_manifest_format(tmp_path: Path):
     work = tmp_path
     source = work / "source.mp4"

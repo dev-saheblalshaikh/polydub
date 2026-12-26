@@ -46,6 +46,7 @@ Install `ffmpeg` and Deno on `PATH`. Accept the gated Hugging Face model terms f
 ## API
 
 - `POST /api/jobs` — create a job with `sourceUrl`, `languages`, and optional `numSpeakers`.
+- `POST /api/jobs` also accepts optional non-negative `startSeconds` and positive `endSeconds`; when supplied, the output contains only that video range.
 - `GET /api/jobs?page=0&size=100` — list jobs.
 - `GET /api/jobs/{id}` — poll one job.
 - `GET /api/jobs/{id}/output/{lang}` — stream a completed output.

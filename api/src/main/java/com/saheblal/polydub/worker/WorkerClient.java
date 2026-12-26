@@ -60,7 +60,9 @@ public class WorkerClient {
                                             job.getSourceUrl(),
                                             List.of(job.getLanguages().split(",")),
                                             job.getNumSpeakers(),
-                                            java.util.Map.of()))
+                                            java.util.Map.of(),
+                                            job.getStartSeconds(),
+                                            job.getEndSeconds()))
                             .retrieve()
                             .onStatus(
                                     HttpStatusCode::isError,
@@ -144,7 +146,9 @@ public class WorkerClient {
             String url,
             List<String> languages,
             Integer num_speakers,
-            java.util.Map<String, String> genders) {}
+            java.util.Map<String, String> genders,
+            Integer start_seconds,
+            Integer end_seconds) {}
 
     private record WorkerJobResponse(String id) {}
 

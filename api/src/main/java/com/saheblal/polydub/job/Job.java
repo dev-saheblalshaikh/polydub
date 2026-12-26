@@ -27,6 +27,8 @@ public class Job {
     private String languages;
 
     private Integer numSpeakers;
+    private Integer startSeconds;
+    private Integer endSeconds;
     private String workerJobId;
 
     @Enumerated(EnumType.STRING)
@@ -52,10 +54,22 @@ public class Job {
     protected Job() {}
 
     public Job(UUID id, String sourceUrl, String languages, Integer numSpeakers) {
+        this(id, sourceUrl, languages, numSpeakers, null, null);
+    }
+
+    public Job(
+            UUID id,
+            String sourceUrl,
+            String languages,
+            Integer numSpeakers,
+            Integer startSeconds,
+            Integer endSeconds) {
         this.id = id;
         this.sourceUrl = sourceUrl;
         this.languages = languages;
         this.numSpeakers = numSpeakers;
+        this.startSeconds = startSeconds;
+        this.endSeconds = endSeconds;
         this.status = JobStatus.QUEUED;
         this.progress = 0;
         this.stage = "queued";
@@ -82,6 +96,14 @@ public class Job {
 
     public Integer getNumSpeakers() {
         return numSpeakers;
+    }
+
+    public Integer getStartSeconds() {
+        return startSeconds;
+    }
+
+    public Integer getEndSeconds() {
+        return endSeconds;
     }
 
     public String getWorkerJobId() {

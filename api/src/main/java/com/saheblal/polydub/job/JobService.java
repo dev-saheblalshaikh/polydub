@@ -28,7 +28,9 @@ public class JobService {
                                 UUID.randomUUID(),
                                 request.sourceUrl(),
                                 String.join(",", request.languages()),
-                                request.numSpeakers())));
+                                request.numSpeakers(),
+                                request.startSeconds(),
+                                request.endSeconds())));
     }
 
     public JobResponse get(UUID id) {

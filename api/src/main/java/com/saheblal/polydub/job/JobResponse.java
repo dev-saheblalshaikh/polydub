@@ -10,6 +10,8 @@ public record JobResponse(
         String sourceUrl,
         List<String> languages,
         Integer numSpeakers,
+        Integer startSeconds,
+        Integer endSeconds,
         JobStatus status,
         String error,
         Integer progress,
@@ -24,6 +26,8 @@ public record JobResponse(
                 job.getSourceUrl(),
                 Arrays.asList(job.getLanguages().split(",")),
                 job.getNumSpeakers(),
+                job.getStartSeconds(),
+                job.getEndSeconds(),
                 job.getStatus(),
                 friendlyError(job.getError(), job.getStage()),
                 job.getProgress(),
@@ -53,6 +57,8 @@ public record JobResponse(
         if (value.contains("permission denied") && value.contains("huggingface"))
             return "Worker model cache is not accessible.";
         if (value.contains("worker job no longer exists")) return "Worker job no longer exists.";
+        if (value.contains("start time is beyond the video length"))
+            return "Start time is beyond the video length.";
         String name = stage == null ? "processing" : stage;
         return switch (name) {
             case "transcribing" -> "Failed while transcribing. Check worker logs.";

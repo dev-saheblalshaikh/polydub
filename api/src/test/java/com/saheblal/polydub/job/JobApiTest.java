@@ -90,6 +90,24 @@ class JobApiTest {
     }
 
     @Test
+    void timeRangeIsReturnedAndValidated() throws Exception {
+        mvc.perform(
+                        post("/api/jobs")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        "{\"sourceUrl\":\"https://youtu.be/x\",\"languages\":[\"en\"],\"startSeconds\":10,\"endSeconds\":30}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.startSeconds").value(10))
+                .andExpect(jsonPath("$.endSeconds").value(30));
+        mvc.perform(
+                        post("/api/jobs")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        "{\"sourceUrl\":\"https://youtu.be/x\",\"languages\":[\"en\"],\"startSeconds\":30,\"endSeconds\":10}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void validationErrorNamesSourceUrlField() throws Exception {
         mvc.perform(
                         post("/api/jobs")
