@@ -21,10 +21,28 @@ def _wait_for_status(client: TestClient, job_id: str, status: str) -> dict:
 
 def test_job_validation(tmp_path: Path):
     client = TestClient(create_app(tmp_path / "jobs"))
-    assert client.post("/jobs", json={"url": "local.mp4", "languages": ["hi"]}).status_code == 422
-    assert client.post("/jobs", json={"url": "https://youtu.be/x", "languages": []}).status_code == 422
-    assert client.post("/jobs", json={"url": "https://youtu.be/x", "languages": ["xx"]}).status_code == 422
-    assert client.post("/jobs", json={"url": "https://example.com/x", "languages": ["hi"]}).status_code == 422
+    assert (
+        client.post("/jobs", json={"url": "local.mp4", "languages": ["hi"]}).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/jobs", json={"url": "https://youtu.be/x", "languages": []}
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/jobs", json={"url": "https://youtu.be/x", "languages": ["xx"]}
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/jobs", json={"url": "https://example.com/x", "languages": ["hi"]}
+        ).status_code
+        == 422
+    )
 
 
 def test_job_status_download_and_failure(tmp_path: Path):
@@ -36,7 +54,14 @@ def test_job_status_download_and_failure(tmp_path: Path):
 
     with patch("dubber.api.subprocess.run", side_effect=completed) as run:
         client = TestClient(create_app(tmp_path / "jobs"))
-        response = client.post("/jobs", json={"url": "https://youtu.be/x", "languages": ["hi"], "genders": {"A": "female"}})
+        response = client.post(
+            "/jobs",
+            json={
+                "url": "https://youtu.be/x",
+                "languages": ["hi"],
+                "genders": {"A": "female"},
+            },
+        )
         assert response.status_code == 202
         job_id = response.json()["id"]
         assert _wait_for_status(client, job_id, "DONE")["status"] == "DONE"
@@ -45,9 +70,14 @@ def test_job_status_download_and_failure(tmp_path: Path):
         assert "--out" in command
         assert "A=female" in command
 
-    with patch("dubber.api.subprocess.run", return_value=subprocess.CompletedProcess([], 1, "", "bad input")):
+    with patch(
+        "dubber.api.subprocess.run",
+        return_value=subprocess.CompletedProcess([], 1, "", "bad input"),
+    ):
         client = TestClient(create_app(tmp_path / "failed"))
-        job_id = client.post("/jobs", json={"url": "https://youtu.be/x", "languages": ["en"]}).json()["id"]
+        job_id = client.post(
+            "/jobs", json={"url": "https://youtu.be/x", "languages": ["en"]}
+        ).json()["id"]
         result = _wait_for_status(client, job_id, "FAILED")
         assert result["error"] == "bad input"
 
@@ -58,7 +88,9 @@ def test_output_download_and_path_validation(tmp_path: Path):
     job_id = "a" * 32
     job_dir = root / job_id
     job_dir.mkdir(parents=True)
-    (job_dir / "job.json").write_text(json.dumps({"id": job_id, "status": "DONE", "error": None}))
+    (job_dir / "job.json").write_text(
+        json.dumps({"id": job_id, "status": "DONE", "error": None})
+    )
     (job_dir / "video-id").mkdir()
     (job_dir / "video-id" / "output.hi.mp4").write_bytes(b"video")
     assert client.get(f"/jobs/{job_id}/output/hi").status_code == 200
@@ -67,9 +99,14 @@ def test_output_download_and_path_validation(tmp_path: Path):
 
 
 def test_success_without_requested_output_is_failed(tmp_path: Path):
-    with patch("dubber.api.subprocess.run", return_value=subprocess.CompletedProcess([], 0, "", "")):
+    with patch(
+        "dubber.api.subprocess.run",
+        return_value=subprocess.CompletedProcess([], 0, "", ""),
+    ):
         client = TestClient(create_app(tmp_path / "jobs"))
-        job_id = client.post("/jobs", json={"url": "https://youtu.be/x", "languages": ["mr"]}).json()["id"]
+        job_id = client.post(
+            "/jobs", json={"url": "https://youtu.be/x", "languages": ["mr"]}
+        ).json()["id"]
         result = _wait_for_status(client, job_id, "FAILED")
     assert result["error"] == "Missing output for language(s): mr"
 
@@ -79,7 +116,9 @@ def test_restart_marks_unfinished_failed(tmp_path: Path):
     job_id = "b" * 32
     job_dir = root / job_id
     job_dir.mkdir(parents=True)
-    (job_dir / "job.json").write_text(json.dumps({"id": job_id, "status": "RUNNING", "error": None}))
+    (job_dir / "job.json").write_text(
+        json.dumps({"id": job_id, "status": "RUNNING", "error": None})
+    )
     client = TestClient(create_app(root))
     result = client.get(f"/jobs/{job_id}").json()
     assert result["status"] == "FAILED"
@@ -129,13 +168,21 @@ def test_job_replace_retries_permission_error(tmp_path: Path, monkeypatch):
 def test_job_read_permission_error_exhausts_retries(tmp_path: Path, monkeypatch):
     path = tmp_path / "job.json"
     path.write_text("{}")
-    monkeypatch.setattr(Path, "read_text", lambda *args, **kwargs: (_ for _ in ()).throw(PermissionError("locked")))
+    monkeypatch.setattr(
+        Path,
+        "read_text",
+        lambda *args, **kwargs: (_ for _ in ()).throw(PermissionError("locked")),
+    )
     with pytest.raises(PermissionError):
         JobStore._read_job(path)
 
 
 def test_job_replace_permission_error_exhausts_retries(tmp_path: Path, monkeypatch):
     path = tmp_path / "job.json"
-    monkeypatch.setattr(Path, "replace", lambda *args, **kwargs: (_ for _ in ()).throw(PermissionError("locked")))
+    monkeypatch.setattr(
+        Path,
+        "replace",
+        lambda *args, **kwargs: (_ for _ in ()).throw(PermissionError("locked")),
+    )
     with pytest.raises(PermissionError):
         JobStore._write_job(path, {})

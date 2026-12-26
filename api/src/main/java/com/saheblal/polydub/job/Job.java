@@ -1,11 +1,5 @@
 package com.saheblal.polydub.job;
 
-import java.time.Instant;
-import java.util.UUID;
-
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -13,6 +7,10 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import java.time.Instant;
+import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "jobs")
@@ -27,6 +25,7 @@ public class Job {
 
     @Column(nullable = false)
     private String languages;
+
     private Integer numSpeakers;
     private String workerJobId;
 
@@ -40,12 +39,11 @@ public class Job {
 
     @Column(nullable = false)
     private Instant createdAt;
-    
+
     @Column(nullable = false)
     private Instant updatedAt;
 
-    protected Job() {
-    }
+    protected Job() {}
 
     public Job(UUID id, String sourceUrl, String languages, Integer numSpeakers) {
         this.id = id;

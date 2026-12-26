@@ -12,7 +12,8 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r requirements.txt
-      - run: pip install -e .
+      - run: pip install -e ".[dev]"
+      - run: ruff format --check .
       - run: pytest
   java-test:
     runs-on: ubuntu-latest
@@ -25,4 +26,5 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
+      - run: ./mvnw spotless:check
       - run: ./mvnw test

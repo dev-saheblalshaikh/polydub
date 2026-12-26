@@ -1,55 +1,74 @@
 package com.saheblal.polydub.job;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = "spring.task.scheduling.enabled=false")
 @AutoConfigureMockMvc
 class JobApiTest {
 
-    @Autowired
-    MockMvc mvc;
+    @Autowired MockMvc mvc;
 
     @Test
     void createReturnsQueuedAndGetReturnsJob() throws Exception {
-        String body = "{\"sourceUrl\":\"https://youtu.be/demo\",\"languages\":[\"hi\",\"mr\"],\"numSpeakers\":2}";
-        String response = mvc.perform(post("/api/jobs").contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("QUEUED"))
-                .andExpect(jsonPath("$.languages[0]").value("hi")).andReturn().getResponse().getContentAsString();
+        String body =
+                "{\"sourceUrl\":\"https://youtu.be/demo\",\"languages\":[\"hi\",\"mr\"],\"numSpeakers\":2}";
+        String response =
+                mvc.perform(post("/api/jobs").contentType(MediaType.APPLICATION_JSON).content(body))
+                        .andExpect(status().isCreated())
+                        .andExpect(jsonPath("$.status").value("QUEUED"))
+                        .andExpect(jsonPath("$.languages[0]").value("hi"))
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
         String id = response.replaceAll(".*\\\"id\\\":\\\"([^\\\"]+)\\\".*", "$1");
-        mvc.perform(get("/api/jobs/" + id)).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id));
+        mvc.perform(get("/api/jobs/" + id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id));
     }
 
     @Test
     void pagedListWorks() throws Exception {
-        mvc.perform(get("/api/jobs?page=0&size=10")).andExpect(status().isOk())
+        mvc.perform(get("/api/jobs?page=0&size=10"))
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content").isArray());
     }
 
     @Test
     void unknownIdReturns404() throws Exception {
         mvc.perform(get("/api/jobs/00000000-0000-0000-0000-000000000001"))
-                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("NOT_FOUND"));
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }
 
     @Test
     void invalidUrlLanguageAndSpeakerCountAreRejected() throws Exception {
-        mvc.perform(post("/api/jobs").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"sourceUrl\":\"https://example.com/x\",\"languages\":[\"hi\"]}"))
+        mvc.perform(
+                        post("/api/jobs")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        "{\"sourceUrl\":\"https://example.com/x\",\"languages\":[\"hi\"]}"))
                 .andExpect(status().isBadRequest());
-        mvc.perform(post("/api/jobs").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"sourceUrl\":\"https://youtu.be/x\",\"languages\":[\"fr\"]}"))
+        mvc.perform(
+                        post("/api/jobs")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        "{\"sourceUrl\":\"https://youtu.be/x\",\"languages\":[\"fr\"]}"))
                 .andExpect(status().isBadRequest());
-        mvc.perform(post("/api/jobs").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"sourceUrl\":\"https://youtu.be/x\",\"languages\":[\"en\"],\"numSpeakers\":0}"))
+        mvc.perform(
+                        post("/api/jobs")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        "{\"sourceUrl\":\"https://youtu.be/x\",\"languages\":[\"en\"],\"numSpeakers\":0}"))
                 .andExpect(status().isBadRequest());
     }
 }

@@ -1,7 +1,9 @@
 package com.saheblal.polydub.job;
 
+import com.saheblal.polydub.worker.WorkerDownload;
+import jakarta.validation.Valid;
+import java.io.InputStream;
 import java.util.UUID;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,10 +15,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
-
-import jakarta.validation.Valid;
-import com.saheblal.polydub.worker.WorkerDownload;
-import java.io.InputStream;
 
 @RestController
 @RequestMapping("/api/jobs")
@@ -40,13 +38,15 @@ public class JobController {
     }
 
     @GetMapping
-    public JobPageResponse list(@RequestParam(defaultValue = "0") int page,
+    public JobPageResponse list(
+            @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         return service.list(page, size);
     }
 
     @GetMapping("/{id}/output/{lang}")
-    public ResponseEntity<StreamingResponseBody> output(@PathVariable UUID id, @PathVariable String lang) {
+    public ResponseEntity<StreamingResponseBody> output(
+            @PathVariable UUID id, @PathVariable String lang) {
         Job job = service.find(id);
         if (!java.util.Arrays.asList(job.getLanguages().split(",")).contains(lang)) {
             throw new JobOutputNotFoundException();
@@ -55,10 +55,16 @@ public class JobController {
             throw new JobOutputNotReadyException();
         }
         WorkerDownload download = service.openOutput(job, lang);
-        StreamingResponseBody body = out -> {
-            try (download; InputStream input = download.body()) { input.transferTo(out); }
-        };
-        ResponseEntity.BodyBuilder response = ResponseEntity.ok().contentType(org.springframework.http.MediaType.valueOf("video/mp4"));
+        StreamingResponseBody body =
+                out -> {
+                    try (download;
+                            InputStream input = download.body()) {
+                        input.transferTo(out);
+                    }
+                };
+        ResponseEntity.BodyBuilder response =
+                ResponseEntity.ok()
+                        .contentType(org.springframework.http.MediaType.valueOf("video/mp4"));
         long length = download.headers().getContentLength();
         if (length >= 0) response.contentLength(length);
         return response.body(body);

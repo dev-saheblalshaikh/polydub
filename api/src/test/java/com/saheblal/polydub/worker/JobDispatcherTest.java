@@ -1,27 +1,24 @@
 package com.saheblal.polydub.worker;
 
-import java.util.List;
-import java.util.UUID;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.saheblal.polydub.job.Job;
 import com.saheblal.polydub.job.JobRepository;
 import com.saheblal.polydub.job.JobStatus;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class JobDispatcherTest {
-    @Mock
-    JobRepository repository;
-    @Mock
-    WorkerClient worker;
+    @Mock JobRepository repository;
+    @Mock WorkerClient worker;
 
     @Test
     void queuedJobBecomesRunning() {
@@ -43,7 +40,8 @@ class JobDispatcherTest {
         Job failed = job(JobStatus.RUNNING);
         failed.setWorkerJobId("fedcba9876543210fedcba9876543210");
         when(repository.findByStatusOrderByCreatedAtAsc(JobStatus.QUEUED)).thenReturn(List.of());
-        when(repository.findByStatusOrderByCreatedAtAsc(JobStatus.RUNNING)).thenReturn(List.of(done, failed));
+        when(repository.findByStatusOrderByCreatedAtAsc(JobStatus.RUNNING))
+                .thenReturn(List.of(done, failed));
         when(worker.status(done.getWorkerJobId())).thenReturn(new WorkerStatus("DONE", null));
         when(worker.status(failed.getWorkerJobId())).thenReturn(new WorkerStatus("FAILED", "bad"));
         new JobDispatcher(repository, worker).dispatch();
@@ -56,7 +54,8 @@ class JobDispatcherTest {
     void unavailableWorkerKeepsQueuedAndBadRequestFails() {
         Job retry = job(JobStatus.QUEUED);
         Job rejected = job(JobStatus.QUEUED);
-        when(repository.findByStatusOrderByCreatedAtAsc(JobStatus.QUEUED)).thenReturn(List.of(retry, rejected));
+        when(repository.findByStatusOrderByCreatedAtAsc(JobStatus.QUEUED))
+                .thenReturn(List.of(retry, rejected));
         when(repository.findByStatusOrderByCreatedAtAsc(JobStatus.RUNNING)).thenReturn(List.of());
         when(worker.submit(retry)).thenThrow(new WorkerUnavailableException("offline", null));
         when(worker.submit(rejected)).thenThrow(new WorkerRejectedException("HTTP 400"));
@@ -68,9 +67,12 @@ class JobDispatcherTest {
     @Test
     void ambiguousSubmissionFailsInsteadOfBeingResubmitted() {
         Job job = job(JobStatus.QUEUED);
-        when(repository.findByStatusOrderByCreatedAtAsc(JobStatus.QUEUED)).thenReturn(List.of(job), List.of());
-        when(repository.findByStatusOrderByCreatedAtAsc(JobStatus.RUNNING)).thenReturn(List.of(), List.of());
-        when(worker.submit(job)).thenThrow(new WorkerSubmissionUnknownException("unreadable response"));
+        when(repository.findByStatusOrderByCreatedAtAsc(JobStatus.QUEUED))
+                .thenReturn(List.of(job), List.of());
+        when(repository.findByStatusOrderByCreatedAtAsc(JobStatus.RUNNING))
+                .thenReturn(List.of(), List.of());
+        when(worker.submit(job))
+                .thenThrow(new WorkerSubmissionUnknownException("unreadable response"));
 
         JobDispatcher dispatcher = new JobDispatcher(repository, worker);
         dispatcher.dispatch();

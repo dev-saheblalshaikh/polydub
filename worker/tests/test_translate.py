@@ -27,13 +27,19 @@ class FakeClient:
 
 
 def segments(count):
-    return [Segment(start=i, end=i + 1, speaker="A", text=f"text {i}") for i in range(count)]
+    return [
+        Segment(start=i, end=i + 1, speaker="A", text=f"text {i}") for i in range(count)
+    ]
 
 
 def test_translation_batches_by_20_and_includes_durations():
     items = [{"id": str(i), "text": f"hi {i}"} for i in range(20)]
-    client = FakeClient([{"translations": items}, {"translations": [{"id": "0", "text": "last"}]}])
-    result = translate_segments(segments(21), "hi", "en", api_key="secret", client=client)
+    client = FakeClient(
+        [{"translations": items}, {"translations": [{"id": "0", "text": "last"}]}]
+    )
+    result = translate_segments(
+        segments(21), "hi", "en", api_key="secret", client=client
+    )
     assert len(client.prompts) == 2
     assert '"duration": 1' in client.prompts[0]["contents"]
     assert result[-1].translation == "last"
@@ -43,7 +49,10 @@ def test_translation_prompt_includes_speaker_gender():
     client = FakeClient([{"translations": [{"id": "0", "text": "मैं गया"}]}])
     translate_segments(
         [Segment(start=0, end=1, speaker="SPEAKER_00", text="I went")],
-        "hi", "en", api_key="secret", client=client,
+        "hi",
+        "en",
+        api_key="secret",
+        client=client,
         speaker_genders={"SPEAKER_00": "male"},
     )
     prompt = client.prompts[0]["contents"]
@@ -79,7 +88,10 @@ def test_group_segments_respects_thirty_second_limit():
 
 def test_translation_retries_missing_ids():
     client = FakeClient([{"translations": [{"id": "0", "text": "only"}]}] * 5)
-    with patch("dubber.translate.time.sleep") as sleep, pytest.raises(RuntimeError, match="after retries"):
+    with (
+        patch("dubber.translate.time.sleep") as sleep,
+        pytest.raises(RuntimeError, match="after retries"),
+    ):
         translate_segments(segments(2), "hi", "en", api_key="secret", client=client)
     assert len(client.prompts) == 5
     assert [call.args[0] for call in sleep.call_args_list] == [2, 4, 8, 16]
@@ -89,7 +101,12 @@ def test_translation_retries_rate_limit():
     error = RuntimeError("rate limit")
     error.status_code = 429
     client = FakeClient([error, {"translations": [{"id": "0", "text": "ok"}]}])
-    assert translate_segments(segments(1), "hi", "en", api_key="secret", client=client)[0].translation == "ok"
+    assert (
+        translate_segments(segments(1), "hi", "en", api_key="secret", client=client)[
+            0
+        ].translation
+        == "ok"
+    )
 
 
 def test_same_language_does_not_call_api():

@@ -30,6 +30,7 @@ class JobRequest(BaseModel):
 class JobStore:
     _LOCK_RETRIES = 10
     _LOCK_DELAY = 0.05
+
     def __init__(self, root: Path):
         self.root = root
         self.root.mkdir(parents=True, exist_ok=True)
@@ -52,7 +53,12 @@ class JobStore:
         job_id = uuid.uuid4().hex
         job_dir = self.root / job_id
         job_dir.mkdir()
-        job = {"id": job_id, "status": "QUEUED", "error": None, "languages": request.languages}
+        job = {
+            "id": job_id,
+            "status": "QUEUED",
+            "error": None,
+            "languages": request.languages,
+        }
         self._write_job(job_dir / "job.json", job)
         self.pending.put((job_id, request))
         return job_id
@@ -94,22 +100,41 @@ class JobStore:
             job_id, request = self.pending.get()
             try:
                 self._update(job_id, status="RUNNING", error=None)
-                command = [sys.executable, "-m", "dubber.cli", "dub", request.url,
-                           "--out", str(self.root / job_id)]
+                command = [
+                    sys.executable,
+                    "-m",
+                    "dubber.cli",
+                    "dub",
+                    request.url,
+                    "--out",
+                    str(self.root / job_id),
+                ]
                 for language in request.languages:
                     command.extend(["--lang", language])
                 if request.num_speakers is not None:
                     command.extend(["--num-speakers", str(request.num_speakers)])
                 for speaker, gender in request.genders.items():
                     command.extend(["--gender", f"{speaker}={gender}"])
-                result = subprocess.run(command, check=False, capture_output=True, text=True)
+                result = subprocess.run(
+                    command, check=False, capture_output=True, text=True
+                )
                 if result.returncode:
-                    error = (result.stderr or result.stdout or "dub command failed").strip()[-500:]
+                    error = (
+                        result.stderr or result.stdout or "dub command failed"
+                    ).strip()[-500:]
                     self._update(job_id, status="FAILED", error=error)
                 else:
-                    missing = [language for language in request.languages if self.output_path(job_id, language) is None]
+                    missing = [
+                        language
+                        for language in request.languages
+                        if self.output_path(job_id, language) is None
+                    ]
                     if missing:
-                        self._update(job_id, status="FAILED", error=f"Missing output for language(s): {', '.join(missing)}")
+                        self._update(
+                            job_id,
+                            status="FAILED",
+                            error=f"Missing output for language(s): {', '.join(missing)}",
+                        )
                     else:
                         self._update(job_id, status="DONE", error=None)
             except Exception as exc:
@@ -119,7 +144,10 @@ class JobStore:
 
     def output_path(self, job_id: str, language: str) -> Path | None:
         job_dir = (self.root / job_id).resolve()
-        candidates = [job_dir / f"output.{language}.mp4", *job_dir.glob(f"*/output.{language}.mp4")]
+        candidates = [
+            job_dir / f"output.{language}.mp4",
+            *job_dir.glob(f"*/output.{language}.mp4"),
+        ]
         for candidate in candidates:
             resolved = candidate.resolve()
             if resolved.is_file():
@@ -134,7 +162,9 @@ class JobStore:
 def _valid_request(request: JobRequest) -> None:
     parsed = urlparse(request.url)
     if parsed.scheme not in {"http", "https"} or parsed.hostname not in YOUTUBE_HOSTS:
-        raise HTTPException(status_code=422, detail="url must be a YouTube http/https URL")
+        raise HTTPException(
+            status_code=422, detail="url must be a YouTube http/https URL"
+        )
     if any(language not in LANGUAGES for language in request.languages):
         raise HTTPException(status_code=422, detail="unsupported language")
     if any(gender not in {"male", "female"} for gender in request.genders.values()):

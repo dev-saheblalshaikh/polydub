@@ -75,6 +75,8 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 - Step 8c follow-up: Reworked output downloads to one retained worker response with forwarded length and added streaming/error and file-lock retry coverage. Tests: Java `11 passed`; Python `52 passed`. Step remains IN PROGRESS pending final review.
 - Step 8c test follow-up: Added retained-response, local worker failure, async MockMvc, and lock-retry exhaustion coverage. Python tests: `54 passed`; Java local-server test execution still needs completion. Step remains IN PROGRESS.
 - Step 8c test fix: Flushed the truncated-body stub before closing it. Tests: Java `20 passed`; Python `54 passed`. Step remains IN PROGRESS.
+- Formatting tooling: Added Spotless 3.1.0 with google-java-format 1.28.0 (AOSP style, Java 25 compatible) for `api/`, Ruff 0.8.6 for `worker/`, and `.editorconfig`. Commands: `mvn spotless:apply`, `mvn spotless:check`, `ruff format .`, and `ruff format --check .`.
+- Formatting follow-up: Formatted all existing Java and Python files. Checks passed: Spotless, Ruff, Java `20 passed`, Python `54 passed`.
 
 ## Open issues
 - Marathi ASR accuracy may be weak: needs manual check.

@@ -2,8 +2,14 @@ from dubber.merge import merge_words
 
 
 def test_merge_uses_largest_overlap_and_nearest_fallback():
-    words = [{"start": 1, "end": 2, "text": "one"}, {"start": 4, "end": 5, "text": "two"}]
-    turns = [{"start": 0, "end": 1.5, "speaker": "A"}, {"start": 1.5, "end": 3, "speaker": "B"}]
+    words = [
+        {"start": 1, "end": 2, "text": "one"},
+        {"start": 4, "end": 5, "text": "two"},
+    ]
+    turns = [
+        {"start": 0, "end": 1.5, "speaker": "A"},
+        {"start": 1.5, "end": 3, "speaker": "B"},
+    ]
     result = merge_words(words, turns)
     assert [segment.speaker for segment in result] == ["A", "B"]
 
@@ -16,7 +22,10 @@ def test_merge_splits_on_pause_and_duration():
 
 
 def test_merge_splits_after_sentence_punctuation():
-    words = [{"start": 0, "end": 0.2, "text": "Hello."}, {"start": 0.2, "end": 0.4, "text": "Next"}]
+    words = [
+        {"start": 0, "end": 0.2, "text": "Hello."},
+        {"start": 0.2, "end": 0.4, "text": "Next"},
+    ]
     result = merge_words(words, [{"start": 0, "end": 1, "speaker": "A"}])
     assert [segment.text for segment in result] == ["Hello.", "Next"]
 

@@ -1,17 +1,19 @@
 package com.saheblal.polydub.worker;
 
+import com.saheblal.polydub.job.Job;
+import com.saheblal.polydub.job.JobRepository;
+import com.saheblal.polydub.job.JobStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import com.saheblal.polydub.job.Job;
-import com.saheblal.polydub.job.JobRepository;
-import com.saheblal.polydub.job.JobStatus;
-
 @Component
-@ConditionalOnProperty(name = "polydub.dispatch.enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(
+        name = "polydub.dispatch.enabled",
+        havingValue = "true",
+        matchIfMissing = true)
 public class JobDispatcher {
 
     private static final Logger log = LoggerFactory.getLogger(JobDispatcher.class);

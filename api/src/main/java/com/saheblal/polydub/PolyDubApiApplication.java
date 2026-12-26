@@ -5,5 +5,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
 public class PolyDubApiApplication {
-    public static void main(String[] args) { SpringApplication.run(PolyDubApiApplication.class, args); }
+    public static void main(String[] args) {
+        SpringApplication.run(PolyDubApiApplication.class, args);
+    }
 }

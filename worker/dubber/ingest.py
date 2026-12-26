@@ -36,16 +36,22 @@ def download_video(url_or_path: str, out_dir: str | Path) -> Path:
     if not shutil.which("ffmpeg"):
         raise IngestError("ffmpeg is required to download and merge video streams")
     if not shutil.which("deno"):
-        logger.warning("Deno was not found on PATH; yt-dlp JavaScript challenges may fail")
+        logger.warning(
+            "Deno was not found on PATH; yt-dlp JavaScript challenges may fail"
+        )
     try:
         import yt_dlp
     except ImportError as exc:
         raise IngestError("yt-dlp is required to download a URL") from exc
     destination.mkdir(parents=True, exist_ok=True)
-    options = {"format": "bv*[height<=1080]+ba/b", "noplaylist": True,
-               "outtmpl": str(destination / "%(id)s" / "source.%(ext)s"),
-               "merge_output_format": "mp4", "js_runtimes": {"deno": {}},
-               "remote_components": ["ejs:github"]}
+    options = {
+        "format": "bv*[height<=1080]+ba/b",
+        "noplaylist": True,
+        "outtmpl": str(destination / "%(id)s" / "source.%(ext)s"),
+        "merge_output_format": "mp4",
+        "js_runtimes": {"deno": {}},
+        "remote_components": ["ejs:github"],
+    }
     try:
         with yt_dlp.YoutubeDL(options) as downloader:
             info = downloader.extract_info(url_or_path, download=True)
@@ -66,12 +72,25 @@ def extract_audio(video_path: str | Path, out_wav: str | Path) -> Path:
         raise IngestError("ffmpeg is required but was not found on PATH")
     output = Path(out_wav)
     output.parent.mkdir(parents=True, exist_ok=True)
-    command = [ffmpeg, "-y", "-i", str(video_path), "-vn", "-ar", "16000", "-ac", "1", str(output)]
+    command = [
+        ffmpeg,
+        "-y",
+        "-i",
+        str(video_path),
+        "-vn",
+        "-ar",
+        "16000",
+        "-ac",
+        "1",
+        str(output),
+    ]
     try:
         subprocess.run(command, check=True, capture_output=True, text=True)
     except subprocess.CalledProcessError as exc:
         stderr = (exc.stderr or "")[-500:]
-        raise IngestError(f"ffmpeg failed to extract audio: {exc}; stderr: {stderr}") from exc
+        raise IngestError(
+            f"ffmpeg failed to extract audio: {exc}; stderr: {stderr}"
+        ) from exc
     except OSError as exc:
         raise IngestError(f"ffmpeg failed to extract audio: {exc}") from exc
     return output

@@ -16,3 +16,4 @@ Full context: `docs/PROJECT_CONTEXT.md`. Read it before coding and update it aft
 1. Run the tests and paste the exact commands and results in your reply.
 2. Update `docs/PROJECT_CONTEXT.md`: step status, build log entry, any decision made, any open issue.
 3. List the files you changed.
+4. Run `ruff format --check .` in `worker/` and `mvn spotless:check` in `api/`.

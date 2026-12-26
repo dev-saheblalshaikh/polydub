@@ -13,12 +13,16 @@ VOICES = {
 }
 
 
-def estimate_pitch(audio_path: str | Path, segments: list[dict[str, Any]]) -> dict[str, float | None]:
+def estimate_pitch(
+    audio_path: str | Path, segments: list[dict[str, Any]]
+) -> dict[str, float | None]:
     try:
         import librosa
         import soundfile as sf
     except ImportError as exc:
-        raise RuntimeError("librosa and soundfile are required for voice estimation") from exc
+        raise RuntimeError(
+            "librosa and soundfile are required for voice estimation"
+        ) from exc
     audio, sample_rate = sf.read(str(audio_path), always_2d=False)
     pitches: dict[str, float | None] = {}
     for speaker in {str(segment["speaker"]) for segment in segments}:
@@ -31,15 +35,22 @@ def estimate_pitch(audio_path: str | Path, segments: list[dict[str, Any]]) -> di
             if end <= start:
                 continue
             try:
-                result = librosa.pyin(audio[start:end], fmin=65, fmax=400, sr=sample_rate)
+                result = librosa.pyin(
+                    audio[start:end], fmin=65, fmax=400, sr=sample_rate
+                )
             except ValueError:
                 continue
-            values.extend(float(value) for value in result[0] if value is not None and math.isfinite(float(value)))
+            values.extend(
+                float(value)
+                for value in result[0]
+                if value is not None and math.isfinite(float(value))
+            )
         pitches[speaker] = median(values) if values else None
         if not values:
             logger.warning(
                 "Too little voiced audio for %s; defaulting to male (use --gender %s=male/female to override)",
-                speaker, speaker,
+                speaker,
+                speaker,
             )
         elif 150 <= pitches[speaker] <= 180:
             logger.warning("Pitch for %s is in the ambiguous 150-180 Hz range", speaker)
@@ -47,7 +58,10 @@ def estimate_pitch(audio_path: str | Path, segments: list[dict[str, Any]]) -> di
 
 
 def assign_voices(
-    audio_path: str | Path, segments: list[dict[str, Any]], lang: str, overrides: dict[str, str]
+    audio_path: str | Path,
+    segments: list[dict[str, Any]],
+    lang: str,
+    overrides: dict[str, str],
 ) -> list[dict[str, Any]]:
     if lang not in VOICES:
         raise ValueError(f"Unsupported language: {lang}")
@@ -58,9 +72,18 @@ def assign_voices(
     gender_counts = {"male": 0, "female": 0}
     for speaker in speakers:
         pitch = pitches[speaker]
-        gender = overrides.get(speaker, "male" if pitch is None or pitch < 165 else "female")
+        gender = overrides.get(
+            speaker, "male" if pitch is None or pitch < 165 else "female"
+        )
         index = gender_counts[gender]
         gender_counts[gender] += 1
-        records.append({"speaker": speaker, "median_pitch": pitch, "gender": gender,
-                        "voice": VOICES[lang][gender], "offset": offsets[index % len(offsets)]})
+        records.append(
+            {
+                "speaker": speaker,
+                "median_pitch": pitch,
+                "gender": gender,
+                "voice": VOICES[lang][gender],
+                "offset": offsets[index % len(offsets)],
+            }
+        )
     return records

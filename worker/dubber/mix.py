@@ -9,7 +9,9 @@ from typing import Any
 logger = logging.getLogger(__name__)
 
 
-def plan_timing(entries: list[dict[str, Any]], video_duration: float) -> list[dict[str, Any]]:
+def plan_timing(
+    entries: list[dict[str, Any]], video_duration: float
+) -> list[dict[str, Any]]:
     """Plan non-overlapping clip starts and atempo values without touching files."""
     spoken = [entry for entry in entries if entry.get("status") != "skipped"]
     planned: list[dict[str, Any]] = []
@@ -17,17 +19,25 @@ def plan_timing(entries: list[dict[str, Any]], video_duration: float) -> list[di
     for index, entry in enumerate(spoken):
         original_start = float(entry["start"])
         start = max(original_start, next_start)
-        slot_end = float(spoken[index + 1]["start"]) if index + 1 < len(spoken) else video_duration
+        slot_end = (
+            float(spoken[index + 1]["start"])
+            if index + 1 < len(spoken)
+            else video_duration
+        )
         slot = slot_end - start
         duration = float(entry.get("duration", entry["end"] - entry["start"]))
         original_duration = max(0.0, float(entry["end"]) - float(entry["start"]))
-        target_speed = max(0.9, duration / original_duration) if original_duration > 0 else 1.0
+        target_speed = (
+            max(0.9, duration / original_duration) if original_duration > 0 else 1.0
+        )
         required_speed = duration / slot if slot > 0 else 1.35
         speed = min(1.35, max(target_speed, required_speed, 0.9))
         fitted_duration = duration / speed
         end = start + fitted_duration
         delay = max(0.0, start - original_start)
-        planned.append({"entry": entry, "start": start, "end": end, "speed": speed, "delay": delay})
+        planned.append(
+            {"entry": entry, "start": start, "end": end, "speed": speed, "delay": delay}
+        )
         next_start = end
     return planned
 
@@ -45,8 +55,19 @@ def _probe_duration(path: Path) -> float:
         raise RuntimeError("ffprobe is required for mixing")
     try:
         result = subprocess.run(
-            [ffprobe, "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", str(path)],
-            check=True, capture_output=True, text=True,
+            [
+                ffprobe,
+                "-v",
+                "error",
+                "-show_entries",
+                "format=duration",
+                "-of",
+                "default=noprint_wrappers=1:nokey=1",
+                str(path),
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
         )
         return float(result.stdout.strip())
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
@@ -61,8 +82,23 @@ def _wav_duration(path: Path) -> float:
 def _trim_clip(source: Path, output: Path) -> None:
     trim = "silenceremove=start_periods=1:start_duration=0.05:start_threshold=-45dB"
     filters = f"{trim},areverse,{trim},areverse"
-    _run([shutil.which("ffmpeg") or "ffmpeg", "-y", "-i", str(source), "-af", filters,
-          "-ac", "1", "-ar", "24000", "-sample_fmt", "s16", str(output)])
+    _run(
+        [
+            shutil.which("ffmpeg") or "ffmpeg",
+            "-y",
+            "-i",
+            str(source),
+            "-af",
+            filters,
+            "-ac",
+            "1",
+            "-ar",
+            "24000",
+            "-sample_fmt",
+            "s16",
+            str(output),
+        ]
+    )
 
 
 def _fit_clip(source: Path, output: Path, speed: float) -> None:
@@ -115,7 +151,14 @@ def mix_language(work_dir: str | Path, lang: str) -> Path:
         path = Path(entry["file"])
         trimmed = trimmed_dir / f"{index:04d}.wav"
         _trim_clip(path, trimmed)
-        raw.append({**entry, "duration": _wav_duration(trimmed), "index": index, "trimmed": trimmed})
+        raw.append(
+            {
+                **entry,
+                "duration": _wav_duration(trimmed),
+                "index": index,
+                "trimmed": trimmed,
+            }
+        )
     plan = plan_timing(raw, video_duration)
     clips: list[dict[str, Any]] = []
     for item in plan:
@@ -124,13 +167,39 @@ def mix_language(work_dir: str | Path, lang: str) -> Path:
         _fit_clip(Path(entry["trimmed"]), fitted, item["speed"])
         item["path"] = fitted
         if item["delay"] > 0:
-            logger.warning("Delayed clip %s by %.3f seconds to avoid overlap", entry["index"], item["delay"])
+            logger.warning(
+                "Delayed clip %s by %.3f seconds to avoid overlap",
+                entry["index"],
+                item["delay"],
+            )
         clips.append(item)
     dub = work / f"dub.{lang}.wav"
-    _assemble(dub, clips, max(video_duration, plan[-1]["end"] if plan else video_duration))
+    _assemble(
+        dub, clips, max(video_duration, plan[-1]["end"] if plan else video_duration)
+    )
     if plan and plan[-1]["end"] > video_duration:
-        logger.warning("Dub audio is longer than the source video by %.3f seconds", plan[-1]["end"] - video_duration)
+        logger.warning(
+            "Dub audio is longer than the source video by %.3f seconds",
+            plan[-1]["end"] - video_duration,
+        )
     output = work / f"output.{lang}.mp4"
-    _run([shutil.which("ffmpeg") or "ffmpeg", "-y", "-i", str(source_video), "-i", str(dub),
-          "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", str(output)])
+    _run(
+        [
+            shutil.which("ffmpeg") or "ffmpeg",
+            "-y",
+            "-i",
+            str(source_video),
+            "-i",
+            str(dub),
+            "-map",
+            "0:v:0",
+            "-map",
+            "1:a:0",
+            "-c:v",
+            "copy",
+            "-c:a",
+            "aac",
+            str(output),
+        ]
+    )
     return output

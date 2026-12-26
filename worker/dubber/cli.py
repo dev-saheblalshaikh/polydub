@@ -26,18 +26,26 @@ def main() -> int:
     transcribe.add_argument("--no-vad", action="store_true")
     translate = commands.add_parser("translate")
     translate.add_argument("work_dir")
-    translate.add_argument("--lang", action="append", choices=["en", "hi", "mr"], required=True)
+    translate.add_argument(
+        "--lang", action="append", choices=["en", "hi", "mr"], required=True
+    )
     translate.add_argument("--gender", action="append", default=[])
     tts = commands.add_parser("tts")
     tts.add_argument("work_dir")
-    tts.add_argument("--lang", action="append", choices=["en", "hi", "mr"], required=True)
+    tts.add_argument(
+        "--lang", action="append", choices=["en", "hi", "mr"], required=True
+    )
     tts.add_argument("--gender", action="append", default=[])
     mix = commands.add_parser("mix")
     mix.add_argument("work_dir")
-    mix.add_argument("--lang", action="append", choices=["en", "hi", "mr"], required=True)
+    mix.add_argument(
+        "--lang", action="append", choices=["en", "hi", "mr"], required=True
+    )
     dub = commands.add_parser("dub")
     dub.add_argument("url_or_path")
-    dub.add_argument("--lang", action="append", choices=["en", "hi", "mr"], required=True)
+    dub.add_argument(
+        "--lang", action="append", choices=["en", "hi", "mr"], required=True
+    )
     dub.add_argument("--out", default="work")
     dub.add_argument("--model", default="small")
     dub.add_argument("--language")
@@ -49,8 +57,14 @@ def main() -> int:
         if args.command == "ingest":
             video = download_video(args.url_or_path, args.out)
             audio = extract_audio(video, video.parent / "audio.wav")
-            manifest = JobManifest(source=args.url_or_path, work_dir=str(video.parent), audio_path=str(audio))
-            (video.parent / "manifest.json").write_text(manifest.model_dump_json(indent=2), encoding="utf-8")
+            manifest = JobManifest(
+                source=args.url_or_path,
+                work_dir=str(video.parent),
+                audio_path=str(audio),
+            )
+            (video.parent / "manifest.json").write_text(
+                manifest.model_dump_json(indent=2), encoding="utf-8"
+            )
             logger.info("Wrote manifest to %s", video.parent / "manifest.json")
         elif args.command == "transcribe":
             _transcribe(args)
@@ -85,14 +99,22 @@ def _transcribe(args: argparse.Namespace) -> None:
         from dubber.asr import transcribe_audio
         from dubber.diarize import diarize_audio
         from dubber.merge import merge_words
-        language, words = transcribe_audio(audio_path, args.model, args.language, not args.no_vad)
+
+        language, words = transcribe_audio(
+            audio_path, args.model, args.language, not args.no_vad
+        )
         turns = diarize_audio(audio_path, token, args.num_speakers)
     except Exception as exc:
         raise IngestError(f"Transcription or diarization failed: {exc}") from exc
     segments = merge_words(words, turns)
     (work_dir / "turns.json").write_text(json.dumps(turns, indent=2), encoding="utf-8")
-    output = {"language": language, "segments": [segment.model_dump() for segment in segments]}
-    (work_dir / "segments.json").write_text(json.dumps(output, indent=2), encoding="utf-8")
+    output = {
+        "language": language,
+        "segments": [segment.model_dump() for segment in segments],
+    }
+    (work_dir / "segments.json").write_text(
+        json.dumps(output, indent=2), encoding="utf-8"
+    )
     logger.info("Wrote segments to %s", work_dir / "segments.json")
 
 
@@ -125,6 +147,7 @@ def _translate(args: argparse.Namespace) -> None:
     from dubber.models import Segment
     from dubber.translate import group_segments, translate_segments
     from dubber.voices import assign_voices
+
     data = json.loads(input_path.read_text(encoding="utf-8"))
     segments = group_segments([Segment(**item) for item in data.get("segments", [])])
     overrides = _parse_gender_overrides(args.gender)
@@ -136,15 +159,25 @@ def _translate(args: argparse.Namespace) -> None:
     unknown = set(overrides) - speakers
     if unknown:
         raise IngestError(f"Unknown gender override speaker: {sorted(unknown)[0]}")
-    gender_records = assign_voices(audio_path, [segment.model_dump() for segment in segments], "en", overrides)
+    gender_records = assign_voices(
+        audio_path, [segment.model_dump() for segment in segments], "en", overrides
+    )
     speaker_genders = {record["speaker"]: record["gender"] for record in gender_records}
     for language in args.lang:
         try:
-            translated = translate_segments(segments, language, data.get("language", ""), speaker_genders=speaker_genders)
+            translated = translate_segments(
+                segments,
+                language,
+                data.get("language", ""),
+                speaker_genders=speaker_genders,
+            )
         except Exception as exc:
             raise IngestError(f"Translation failed: {exc}") from exc
-        output = {"language": data.get("language"), "target_language": language,
-                  "segments": [segment.model_dump() for segment in translated]}
+        output = {
+            "language": data.get("language"),
+            "target_language": language,
+            "segments": [segment.model_dump() for segment in translated],
+        }
         (work_dir / f"segments.{language}.json").write_text(
             json.dumps(output, ensure_ascii=False, indent=2), encoding="utf-8"
         )
@@ -162,6 +195,7 @@ def _tts(args: argparse.Namespace) -> None:
     overrides = _parse_gender_overrides(args.gender)
     from dubber.tts import synthesize_segments
     from dubber.voices import assign_voices
+
     for language in args.lang:
         input_path = work_dir / f"segments.{language}.json"
         if not input_path.is_file():
@@ -174,7 +208,9 @@ def _tts(args: argparse.Namespace) -> None:
             raise IngestError(f"Unknown gender override speaker: {sorted(unknown)[0]}")
         for segment in segments:
             if not str(segment.get("translation") or "").strip():
-                raise IngestError("Every segment must have non-empty translation before TTS")
+                raise IngestError(
+                    "Every segment must have non-empty translation before TTS"
+                )
         records = assign_voices(audio_path, segments, language, overrides)
         voice_map = {record["speaker"]: record for record in records}
         try:
@@ -204,6 +240,7 @@ def _parse_gender_overrides(values: list[str]) -> dict[str, str]:
 
 def _mix(args: argparse.Namespace) -> None:
     from dubber.mix import mix_language
+
     for language in args.lang:
         try:
             mix_language(args.work_dir, language)
@@ -213,10 +250,15 @@ def _mix(args: argparse.Namespace) -> None:
 
 def _dub(args: argparse.Namespace) -> None:
     from dubber.mix import mix_language
+
     video = download_video(args.url_or_path, args.out)
     audio = extract_audio(video, video.parent / "audio.wav")
-    manifest = JobManifest(source=args.url_or_path, work_dir=str(video.parent), audio_path=str(audio))
-    (video.parent / "manifest.json").write_text(manifest.model_dump_json(indent=2), encoding="utf-8")
+    manifest = JobManifest(
+        source=args.url_or_path, work_dir=str(video.parent), audio_path=str(audio)
+    )
+    (video.parent / "manifest.json").write_text(
+        manifest.model_dump_json(indent=2), encoding="utf-8"
+    )
     args.work_dir = str(video.parent)
     _transcribe(args)
     _translate(args)

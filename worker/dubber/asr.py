@@ -20,5 +20,7 @@ def transcribe_audio(
     words: list[dict[str, Any]] = []
     for segment in segments:
         for word in segment.words or []:
-            words.append({"start": float(word.start), "end": float(word.end), "text": word.word})
+            words.append(
+                {"start": float(word.start), "end": float(word.end), "text": word.word}
+            )
     return str(info.language), words
