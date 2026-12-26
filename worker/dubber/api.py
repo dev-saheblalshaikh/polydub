@@ -58,6 +58,8 @@ class JobStore:
             "status": "QUEUED",
             "error": None,
             "languages": request.languages,
+            "progress": 0,
+            "stage": "queued",
         }
         self._write_job(job_dir / "job.json", job)
         self.pending.put((job_id, request))
@@ -99,7 +101,13 @@ class JobStore:
         while True:
             job_id, request = self.pending.get()
             try:
-                self._update(job_id, status="RUNNING", error=None)
+                self._update(
+                    job_id, status="RUNNING", error=None, progress=0, stage="queued"
+                )
+                environment = os.environ.copy()
+                environment["POLYDUB_PROGRESS_FILE"] = str(
+                    self.root / job_id / "progress.json"
+                )
                 command = [
                     sys.executable,
                     "-m",
@@ -116,7 +124,11 @@ class JobStore:
                 for speaker, gender in request.genders.items():
                     command.extend(["--gender", f"{speaker}={gender}"])
                 result = subprocess.run(
-                    command, check=False, capture_output=True, text=True
+                    command,
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                    env=environment,
                 )
                 if result.returncode:
                     error = (
@@ -136,7 +148,13 @@ class JobStore:
                             error=f"Missing output for language(s): {', '.join(missing)}",
                         )
                     else:
-                        self._update(job_id, status="DONE", error=None)
+                        self._update(
+                            job_id,
+                            status="DONE",
+                            error=None,
+                            progress=100,
+                            stage="done",
+                        )
             except Exception as exc:
                 self._update(job_id, status="FAILED", error=str(exc)[-500:])
             finally:
@@ -188,7 +206,14 @@ def create_app(jobs_root: str | Path | None = None) -> FastAPI:
         path = store.root / job_id / "job.json"
         if not path.is_file():
             raise HTTPException(status_code=404, detail="job not found")
-        return store._read_job(path)
+        job = store._read_job(path)
+        progress_path = path.with_name("progress.json")
+        if progress_path.is_file():
+            try:
+                job.update(store._read_job(progress_path))
+            except (OSError, json.JSONDecodeError):
+                pass
+        return job
 
     @app.get("/jobs/{job_id}/output/{lang}")
     def get_output(job_id: str, lang: str) -> FileResponse:

@@ -12,6 +12,18 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
 
 
+def _progress(value: int, stage: str) -> None:
+    path = os.getenv("POLYDUB_PROGRESS_FILE")
+    if not path:
+        return
+    target = Path(path)
+    temporary = target.with_name(f".{target.name}.tmp")
+    temporary.write_text(
+        json.dumps({"progress": value, "stage": stage}), encoding="utf-8"
+    )
+    temporary.replace(target)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     commands = parser.add_subparsers(dest="command", required=True)
@@ -251,6 +263,8 @@ def _mix(args: argparse.Namespace) -> None:
 def _dub(args: argparse.Namespace) -> None:
     from dubber.mix import mix_language
 
+    languages = len(args.lang)
+    _progress(5, "downloading")
     video = download_video(args.url_or_path, args.out)
     audio = extract_audio(video, video.parent / "audio.wav")
     manifest = JobManifest(
@@ -260,14 +274,20 @@ def _dub(args: argparse.Namespace) -> None:
         manifest.model_dump_json(indent=2), encoding="utf-8"
     )
     args.work_dir = str(video.parent)
+    _progress(10, "transcribing")
     _transcribe(args)
+    _progress(30, "translating")
     _translate(args)
+    _progress(50, "voicing")
     _tts(args)
+    _progress(70, "mixing")
     for language in args.lang:
         try:
             mix_language(video.parent, language)
         except RuntimeError as exc:
             raise IngestError(str(exc)) from exc
+        _progress(70 + int(30 * (args.lang.index(language) + 1) / languages), "mixing")
+    _progress(100, "done")
 
 
 if __name__ == "__main__":

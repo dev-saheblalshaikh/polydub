@@ -82,6 +82,16 @@ def test_job_status_download_and_failure(tmp_path: Path):
         assert result["error"] == "bad input"
 
 
+def test_job_status_includes_progress_and_stage(tmp_path: Path):
+    client = TestClient(create_app(tmp_path / "jobs"))
+    response = client.post(
+        "/jobs", json={"url": "https://youtu.be/x", "languages": ["hi"]}
+    )
+    job = client.get(f"/jobs/{response.json()['id']}").json()
+    assert job["progress"] == 0
+    assert job["stage"] == "queued"
+
+
 def test_output_download_and_path_validation(tmp_path: Path):
     root = tmp_path / "jobs"
     client = TestClient(create_app(root))

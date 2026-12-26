@@ -12,6 +12,8 @@ public record JobResponse(
         Integer numSpeakers,
         JobStatus status,
         String error,
+        Integer progress,
+        String stage,
         String workerJobId,
         Instant createdAt,
         Instant updatedAt) {
@@ -24,6 +26,8 @@ public record JobResponse(
                 job.getNumSpeakers(),
                 job.getStatus(),
                 job.getError(),
+                job.getProgress(),
+                job.getStage(),
                 job.getWorkerJobId(),
                 job.getCreatedAt(),
                 job.getUpdatedAt());

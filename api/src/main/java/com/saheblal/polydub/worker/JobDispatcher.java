@@ -54,11 +54,17 @@ public class JobDispatcher {
             WorkerStatus status = worker.status(job.getWorkerJobId());
             if ("DONE".equals(status.status())) {
                 job.setStatus(JobStatus.DONE);
+                job.setProgress(100);
+                job.setStage("done");
                 job.setError(null);
                 repository.save(job);
             } else if ("FAILED".equals(status.status())) {
                 job.setStatus(JobStatus.FAILED);
                 job.setError(truncate(status.error()));
+                repository.save(job);
+            } else {
+                job.setProgress(status.progress());
+                job.setStage(status.stage());
                 repository.save(job);
             }
         } catch (WorkerRejectedException ex) {

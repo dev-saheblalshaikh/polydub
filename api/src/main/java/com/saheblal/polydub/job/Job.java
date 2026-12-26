@@ -38,6 +38,12 @@ public class Job {
     private String error;
 
     @Column(nullable = false)
+    private Integer progress;
+
+    @Column(nullable = false, length = 32)
+    private String stage;
+
+    @Column(nullable = false)
     private Instant createdAt;
 
     @Column(nullable = false)
@@ -51,6 +57,8 @@ public class Job {
         this.languages = languages;
         this.numSpeakers = numSpeakers;
         this.status = JobStatus.QUEUED;
+        this.progress = 0;
+        this.stage = "queued";
         this.createdAt = Instant.now();
         this.updatedAt = this.createdAt;
     }
@@ -98,6 +106,22 @@ public class Job {
 
     public String getError() {
         return error;
+    }
+
+    public Integer getProgress() {
+        return progress;
+    }
+
+    public String getStage() {
+        return stage;
+    }
+
+    public void setProgress(Integer progress) {
+        if (progress != null) this.progress = progress;
+    }
+
+    public void setStage(String stage) {
+        if (stage != null && !stage.isBlank()) this.stage = stage;
     }
 
     public Instant getCreatedAt() {
