@@ -90,6 +90,7 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 - Step 11: Added atomic worker stage/progress files, API persistence and polling, progress fields in responses, and UI progress bars with playback error reporting. Added Java/Python coverage and corrected the static root-page test.
 - Step 12: Improved the UI layout, scroll/state-preserving refresh, failed-job filtering, sticky mobile player, close control, and elapsed-time display. Job responses now sanitize common failure messages while retaining full database errors; added Java coverage.
 - Step 12 follow-up: Progress-file writes now retry transient Windows permission errors and log/continue after exhaustion so progress reporting cannot fail a dubbing job. Added a regression test.
+- Step 12 follow-up: Fixed failed-job error rendering, mobile player stickiness, and narrowed friendly-error matching to specific YouTube, yt-dlp, and TTS signatures; added realistic stderr coverage including Gemini 503.
 
 ## Open issues
 - Marathi ASR accuracy may be weak: needs manual check.

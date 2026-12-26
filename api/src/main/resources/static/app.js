@@ -41,6 +41,7 @@ function makeJob(job) {
     if (job.status === "FAILED") {
         const error = document.createElement("p");
         error.className = "error";
+        text(error, job.error);
         const details = document.createElement("details");
         const summary = document.createElement("summary");
         text(summary, "Error");

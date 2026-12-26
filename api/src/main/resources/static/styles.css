@@ -116,7 +116,8 @@ video {
 }
 .player-close { float: right; }
 @media (max-width: 700px) {
-    .columns { display: block; }
+    .columns { display: flex; flex-direction: column; }
+    .left-column { display: contents; }
     .player-panel { position: sticky; top: 0; z-index: 2; }
     .jobs-column { max-height: none; overflow: visible; }
 }
