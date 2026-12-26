@@ -26,10 +26,6 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
+          cache: maven
       - run: ./mvnw spotless:check
       - run: ./mvnw test
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "25"
-          cache: maven
