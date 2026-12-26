@@ -5,6 +5,7 @@ import re
 import subprocess
 import sys
 import threading
+import time
 import uuid
 from pathlib import Path
 from typing import Any
@@ -27,6 +28,8 @@ class JobRequest(BaseModel):
 
 
 class JobStore:
+    _LOCK_RETRIES = 3
+    _LOCK_DELAY = 0.01
     def __init__(self, root: Path):
         self.root = root
         self.root.mkdir(parents=True, exist_ok=True)
@@ -38,7 +41,7 @@ class JobStore:
     def _recover(self) -> None:
         for path in self.root.glob("*/job.json"):
             try:
-                job = json.loads(path.read_text(encoding="utf-8"))
+                job = self._read_job(path)
             except (OSError, json.JSONDecodeError):
                 continue
             if job.get("status") in {"QUEUED", "RUNNING"}:
@@ -50,24 +53,41 @@ class JobStore:
         job_dir = self.root / job_id
         job_dir.mkdir()
         job = {"id": job_id, "status": "QUEUED", "error": None, "languages": request.languages}
-        (job_dir / "job.json").write_text(json.dumps(job, indent=2), encoding="utf-8")
+        self._write_job(job_dir / "job.json", job)
         self.pending.put((job_id, request))
         return job_id
 
     def _update(self, job_id: str, **values: Any) -> None:
         path = self.root / job_id / "job.json"
-        job = json.loads(path.read_text(encoding="utf-8"))
+        job = self._read_job(path)
         job.update(values)
         self._write_job(path, job)
 
     @staticmethod
     def _write_job(path: Path, job: dict[str, Any]) -> None:
         temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
-        try:
-            temporary.write_text(json.dumps(job, indent=2), encoding="utf-8")
-            temporary.replace(path)
-        finally:
-            temporary.unlink(missing_ok=True)
+        for attempt in range(JobStore._LOCK_RETRIES):
+            try:
+                temporary.write_text(json.dumps(job, indent=2), encoding="utf-8")
+                temporary.replace(path)
+                return
+            except PermissionError:
+                if attempt + 1 == JobStore._LOCK_RETRIES:
+                    raise
+                time.sleep(JobStore._LOCK_DELAY)
+            finally:
+                temporary.unlink(missing_ok=True)
+
+    @staticmethod
+    def _read_job(path: Path) -> dict[str, Any]:
+        for attempt in range(JobStore._LOCK_RETRIES):
+            try:
+                return json.loads(path.read_text(encoding="utf-8"))
+            except PermissionError:
+                if attempt + 1 == JobStore._LOCK_RETRIES:
+                    raise
+                time.sleep(JobStore._LOCK_DELAY)
+        raise RuntimeError("unreachable")
 
     def _run(self) -> None:
         while True:
@@ -138,7 +158,7 @@ def create_app(jobs_root: str | Path | None = None) -> FastAPI:
         path = store.root / job_id / "job.json"
         if not path.is_file():
             raise HTTPException(status_code=404, detail="job not found")
-        return json.loads(path.read_text(encoding="utf-8"))
+        return store._read_job(path)
 
     @app.get("/jobs/{job_id}/output/{lang}")
     def get_output(job_id: str, lang: str) -> FileResponse:

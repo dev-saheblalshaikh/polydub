@@ -52,6 +52,7 @@ public class JobController {
         if (job.getStatus() != JobStatus.DONE) {
             throw new JobOutputNotReadyException();
         }
+        service.checkOutput(job, lang);
         StreamingResponseBody body = out -> service.streamOutput(job, lang, out);
         return ResponseEntity.ok().contentType(org.springframework.http.MediaType.valueOf("video/mp4")).body(body);
     }

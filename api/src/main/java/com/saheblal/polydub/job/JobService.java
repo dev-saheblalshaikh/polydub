@@ -38,6 +38,10 @@ public class JobService {
         worker.streamOutput(job.getWorkerJobId(), language, output);
     }
 
+    public void checkOutput(Job job, String language) {
+        worker.checkOutput(job.getWorkerJobId(), language);
+    }
+
     public JobPageResponse list(int page, int size) {
         int safeSize = Math.min(Math.max(size, 1), 100);
         Page<JobResponse> result = repository

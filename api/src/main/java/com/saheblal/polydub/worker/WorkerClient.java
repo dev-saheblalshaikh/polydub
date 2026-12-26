@@ -28,8 +28,22 @@ public class WorkerClient {
                 catch (IOException ex) { throw new WorkerUnavailableException("Worker output stream failed", ex); }
             });
         } catch (WorkerOutputNotFoundException | WorkerUnavailableException ex) { throw ex;
-        } catch (ResourceAccessException ex) { throw new WorkerUnavailableException("Worker unavailable", ex);
-        } catch (RestClientException ex) { throw new WorkerUnavailableException("Worker output request failed", ex); }
+        } catch (ResourceAccessException ex) {
+            if (!containsIOException(ex)) throw new WorkerUnavailableException("Worker unavailable", ex);
+        } catch (RestClientException ex) {
+            if (!containsIOException(ex)) throw new WorkerUnavailableException("Worker output request failed", ex);
+        }
+    }
+
+    public void checkOutput(String workerJobId, String language) {
+        try {
+            outputClient.get().uri("/jobs/{id}/output/{lang}", workerJobId, language).exchange((request, response) -> {
+                if (response.getStatusCode().value() == 404) throw new WorkerOutputNotFoundException();
+                if (!response.getStatusCode().is2xxSuccessful()) throw new WorkerUnavailableException("Worker returned " + response.getStatusCode().value(), null);
+                return null;
+            });
+        } catch (WorkerOutputNotFoundException | WorkerUnavailableException ex) { throw ex;
+        } catch (RestClientException ex) { throw new WorkerUnavailableException("Worker unavailable", ex); }
     }
 
     public String submit(Job job) {
@@ -76,4 +90,9 @@ public class WorkerClient {
         return false;
     }
     private static String causeMessage(Throwable error) { return error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage(); }
+    private static boolean containsIOException(Throwable error) {
+        for (Throwable current = error; current != null; current = current.getCause())
+            if (current instanceof IOException) return true;
+        return false;
+    }
 }
