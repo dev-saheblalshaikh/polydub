@@ -4,11 +4,12 @@
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>PolyDub</title>
+        <link rel="icon" href="/favicon.svg" />
         <link rel="stylesheet" href="/styles.css" />
     </head>
     <body>
+        <header class="topbar"><div class="brand"><span class="brand-mark">P</span><span>PolyDub</span></div><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle dark mode">☾</button></header>
         <main class="shell">
-            <h1>PolyDub</h1>
             <p class="muted">
                 Dub your own YouTube interviews into English, Hindi, or Marathi.
             </p>
@@ -49,6 +50,7 @@
                 hidden
                 aria-label="Video player"
             ></section>
+            <div id="player-languages" class="player-languages"></div>
               </div>
               <section class="jobs-column" aria-labelledby="jobs-heading">
                 <h2 id="jobs-heading">Jobs</h2>

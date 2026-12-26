@@ -25,7 +25,7 @@ public record JobResponse(
                 Arrays.asList(job.getLanguages().split(",")),
                 job.getNumSpeakers(),
                 job.getStatus(),
-                friendlyError(job.getError()),
+                friendlyError(job.getError(), job.getStage()),
                 job.getProgress(),
                 job.getStage(),
                 job.getWorkerJobId(),
@@ -33,12 +33,13 @@ public record JobResponse(
                 job.getUpdatedAt());
     }
 
-    private static String friendlyError(String error) {
+    private static String friendlyError(String error, String stage) {
         if (error == null) return null;
         String value = error.toLowerCase();
         if (value.contains("[youtube]") && value.contains("video unavailable"))
             return "Video unavailable.";
-        if (value.contains("yt-dlp") && value.contains("download")) return "Download failed.";
+        if (value.contains("yt-dlp") && (value.contains("download") || value.contains("error:")))
+            return "Download failed.";
         if (value.contains("hf_token") || value.contains("hugging face"))
             return "Missing Hugging Face token.";
         if (value.contains("gemini_api_key") || value.contains("api key"))
@@ -48,6 +49,18 @@ public record JobResponse(
             return "Speech synthesis failed.";
         if (value.contains("worker restart") || value.contains("interrupted"))
             return "Worker restarted while processing the job.";
-        return "Dubbing failed. Check worker logs.";
+        if (value.contains("torchaudio.so") || value.contains("could not load this library"))
+            return "Worker audio library is unavailable.";
+        if (value.contains("permission denied") && value.contains("huggingface"))
+            return "Worker model cache is not accessible.";
+        if (value.contains("worker job no longer exists")) return "Worker job no longer exists.";
+        String name = stage == null ? "processing" : stage;
+        return switch (name) {
+            case "transcribing" -> "Failed while transcribing. Check worker logs.";
+            case "translating" -> "Failed while translating. Check worker logs.";
+            case "voicing" -> "Failed while voicing. Check worker logs.";
+            case "mixing" -> "Failed while mixing. Check worker logs.";
+            default -> "Dubbing failed. Check worker logs.";
+        };
     }
 }

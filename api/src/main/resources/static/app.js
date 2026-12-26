@@ -5,6 +5,7 @@ const fetchError = document.querySelector("#fetch-error");
 const formMessage = document.querySelector("#form-message");
 const playerPanel = document.querySelector("#player-panel");
 const failedToggle = document.querySelector("#failed-toggle");
+const themeToggle = document.querySelector("#theme-toggle");
 let activePlayer = null;
 let showFailed = false;
 const visibleFailedIds = new Set();
@@ -21,6 +22,17 @@ function duration(job) {
     return `${minutes ? `${minutes}m ` : ""}${seconds}s`;
 }
 
+function youtubeId(url) {
+    try {
+        const parsed = new URL(url);
+        if (parsed.hostname === "youtu.be") return parsed.pathname.slice(1).split("/")[0];
+        if (parsed.pathname.startsWith("/shorts/")) return parsed.pathname.split("/")[2];
+        return parsed.searchParams.get("v");
+    } catch (_) {
+        return null;
+    }
+}
+
 function makeJob(job) {
     const card = document.createElement("article");
     card.className = "job";
@@ -34,6 +46,16 @@ function makeJob(job) {
     text(badge, job.status);
     header.append(title, badge);
     card.append(header);
+    const thumbnail = document.createElement("img");
+    thumbnail.alt = "Video thumbnail";
+    thumbnail.loading = "lazy";
+    const videoId = youtubeId(job.sourceUrl);
+    thumbnail.src = videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : "";
+    thumbnail.onerror = () => { thumbnail.replaceWith(Object.assign(document.createElement("span"), { className: "thumbnail-placeholder" })); };
+    const media = document.createElement("div");
+    media.className = "job-media";
+    media.append(thumbnail);
+    card.append(media);
     const timing = document.createElement("p");
     timing.className = "muted job-time";
     text(timing, `${new Date(job.createdAt).toLocaleString()} · ${job.status === "RUNNING" ? "Elapsed" : "Total"}: ${duration(job)}`);
@@ -51,7 +73,7 @@ function makeJob(job) {
     if (
         job.status === "QUEUED" ||
         job.status === "RUNNING" ||
-        job.status === "FAILED"
+        job.status === "FAILED" && (job.progress ?? 0) > 0
     ) {
         const progress = document.createElement("progress");
         progress.max = 100;
@@ -108,6 +130,20 @@ async function playVideo(id, language) {
     activePlayer = { url, video };
     await video.play();
 }
+
+function applyTheme(theme) {
+    document.documentElement.classList.toggle("dark", theme === "dark");
+    document.documentElement.classList.toggle("light", theme === "light");
+    themeToggle.textContent = theme === "dark" ? "☀" : "☾";
+}
+
+const savedTheme = localStorage.getItem("polydub-theme");
+applyTheme(savedTheme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+themeToggle.addEventListener("click", () => {
+    const next = document.documentElement.classList.contains("dark") ? "light" : "dark";
+    localStorage.setItem("polydub-theme", next);
+    applyTheme(next);
+});
 
 function closePlayer() {
     if (!activePlayer) return;

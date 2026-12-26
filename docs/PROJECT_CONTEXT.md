@@ -91,12 +91,19 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 - Step 12: Improved the UI layout, scroll/state-preserving refresh, failed-job filtering, sticky mobile player, close control, and elapsed-time display. Job responses now sanitize common failure messages while retaining full database errors; added Java coverage.
 - Step 12 follow-up: Progress-file writes now retry transient Windows permission errors and log/continue after exhaustion so progress reporting cannot fail a dubbing job. Added a regression test.
 - Step 12 follow-up: Fixed failed-job error rendering, mobile player stickiness, and narrowed friendly-error matching to specific YouTube, yt-dlp, and TTS signatures; added realistic stderr coverage including Gemini 503.
+- Step 13: Added stage-aware friendly failure messages based on worker error patterns, plus a responsive PolyDub video-platform UI with persistent theme choice, SVG favicon, thumbnails, and preserved player/list state.
+- Step 14: Restyled job thumbnails as compact responsive cards, added YouTube ID parsing for youtu.be/watch/shorts URLs, dark scrollbar/progress styling, hid zero-progress FAILED bars, and mapped the distinct FAILED database tail errors to friendly messages. Rewrote README with current architecture, stack, Compose variables, API, tests, hook, limitations, and demo placeholder. Tests/checks/build recorded below.
 
 ## Open issues
 - Marathi ASR accuracy may be weak: needs manual check.
 - Marathi TTS voices: confirm edge-tts availability at Step 4.
 - On short clips with laughter and overlap (`s-1eJMrSF1c`), Whisper medium drops lines even with `--no-vad`, and diarization merges two speakers. Accepted as a known limitation for now.
 - Step 9 open issue: live YouTube job smoke testing depends on Docker image builds, credentials, and network access.
+
+## Step 14 verification
+- MySQL FAILED error tails observed: torchaudio library load failure; Hugging Face cache permission denied; worker job no longer exists. These are mapped without exposing secrets.
+- Commands: `cd worker; python -m pytest tests` ; `cd api; .\\mvnw.cmd test` ; `ruff format --check .` in `worker/` ; `mvn spotless:check` in `api/` ; `docker compose up --build -d`.
+- Open issues: thumbnail fallback is intentionally neutral when a URL has no recognized YouTube ID; external YouTube thumbnail loading still needs network access in the browser.
 
 ## Step 2 decision
 - Use `pyannote/speaker-diarization-community-1` and pass waveform data loaded by soundfile to avoid pyannote file decoding issues on Windows.
