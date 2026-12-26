@@ -1,0 +1,28 @@
+#!/usr/bin/env sh
+set -eu
+
+repo_root=$(git rev-parse --show-toplevel)
+cd "$repo_root"
+
+staged_files=$(git diff --cached --name-only --diff-filter=ACMR)
+
+(cd api && mvn spotless:apply)
+
+if [ -x .venv/Scripts/python.exe ]; then
+    python_exe=.venv/Scripts/python.exe
+elif [ -x .venv/bin/python ]; then
+    python_exe=.venv/bin/python
+else
+    echo "pre-commit: .venv Python not found" >&2
+    exit 1
+fi
+
+"$python_exe" -m ruff format worker
+
+if [ -n "$staged_files" ]; then
+    while IFS= read -r file; do
+        [ -n "$file" ] && git add -- "$file"
+    done <<EOF
+$staged_files
+EOF
+fi

@@ -77,6 +77,7 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 - Step 8c test fix: Flushed the truncated-body stub before closing it. Tests: Java `20 passed`; Python `54 passed`. Step remains IN PROGRESS.
 - Formatting tooling: Added Spotless 3.1.0 with google-java-format 1.28.0 (AOSP style, Java 25 compatible) for `api/`, Ruff 0.8.6 for `worker/`, and `.editorconfig`. Commands: `mvn spotless:apply`, `mvn spotless:check`, `ruff format .`, and `ruff format --check .`.
 - Formatting follow-up: Formatted all existing Java and Python files. Checks passed: Spotless, Ruff, Java `20 passed`, Python `54 passed`.
+- Git hook tooling: Added `.githooks/pre-commit` and README setup instructions; it runs Spotless and Ruff, then re-stages only previously staged paths.
 
 ## Open issues
 - Marathi ASR accuracy may be weak: needs manual check.

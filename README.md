@@ -4,6 +4,16 @@ PolyDub dubs my own interview recordings into English, Hindi and Marathi, with a
 
 The Python worker handles media processing first; a Spring Boot API will be added later to manage jobs and dispatch the worker.
 
+## Git hooks
+
+Enable the repository pre-commit formatter once:
+
+```powershell
+git config core.hooksPath .githooks
+```
+
+The hook runs Spotless in `api/` and Ruff using `.venv` in `worker/`. It re-stages only paths that were already staged and blocks the commit if either formatter fails.
+
 ## Step 1
 
 Prerequisites: Python 3.11, `ffmpeg` on `PATH`, and Deno on `PATH`.
