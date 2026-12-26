@@ -12,3 +12,6 @@ dev = ["ruff==0.8.6"]
 
 [tool.pytest.ini_options]
 markers = ["integration: requires local media tools"]
+
+[tool.setuptools.packages.find]
+include = ["dubber*"]

@@ -61,6 +61,8 @@ public class JobDispatcher {
             } else if ("FAILED".equals(status.status())) {
                 job.setStatus(JobStatus.FAILED);
                 job.setError(truncate(status.error()));
+                if (status.progress() != null) job.setProgress(status.progress());
+                if (status.stage() != null) job.setStage(status.stage());
                 repository.save(job);
             } else {
                 job.setProgress(status.progress());

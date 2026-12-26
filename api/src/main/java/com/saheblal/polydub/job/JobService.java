@@ -2,6 +2,8 @@ package com.saheblal.polydub.job;
 
 import com.saheblal.polydub.worker.WorkerClient;
 import com.saheblal.polydub.worker.WorkerDownload;
+import com.saheblal.polydub.worker.WorkerRejectedException;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -42,6 +44,16 @@ public class JobService {
 
     public WorkerDownload openOutput(Job job, String language) {
         return worker.openOutput(job.getWorkerJobId(), language);
+    }
+
+    public List<String> availableOutputs(Job job) {
+        if (job.getStatus() != JobStatus.DONE) throw new JobOutputNotReadyException();
+        if (job.getWorkerJobId() == null) return List.of();
+        try {
+            return worker.availableOutputs(job.getWorkerJobId());
+        } catch (WorkerRejectedException ex) {
+            return List.of();
+        }
     }
 
     public JobPageResponse list(int page, int size) {

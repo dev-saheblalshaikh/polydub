@@ -213,6 +213,11 @@ def create_app(jobs_root: str | Path | None = None) -> FastAPI:
                 job.update(store._read_job(progress_path))
             except (OSError, json.JSONDecodeError):
                 pass
+        job["outputs"] = [
+            language
+            for language in job.get("languages", [])
+            if store.output_path(job_id, language) is not None
+        ]
         return job
 
     @app.get("/jobs/{job_id}/output/{lang}")

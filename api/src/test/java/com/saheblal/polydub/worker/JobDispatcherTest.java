@@ -65,6 +65,20 @@ class JobDispatcherTest {
     }
 
     @Test
+    void failedJobStoresWorkerProgressAndStage() {
+        Job job = job(JobStatus.RUNNING);
+        job.setWorkerJobId("0123456789abcdef0123456789abcdef");
+        when(repository.findByStatusOrderByCreatedAtAsc(JobStatus.QUEUED)).thenReturn(List.of());
+        when(repository.findByStatusOrderByCreatedAtAsc(JobStatus.RUNNING))
+                .thenReturn(List.of(job));
+        when(worker.status(job.getWorkerJobId()))
+                .thenReturn(new WorkerStatus("FAILED", "bad", 37, "transcribing"));
+        new JobDispatcher(repository, worker).dispatch();
+        assertEquals(37, job.getProgress());
+        assertEquals("transcribing", job.getStage());
+    }
+
+    @Test
     void unavailableWorkerKeepsQueuedAndBadRequestFails() {
         Job retry = job(JobStatus.QUEUED);
         Job rejected = job(JobStatus.QUEUED);

@@ -3,6 +3,8 @@ package com.saheblal.polydub.job;
 import com.saheblal.polydub.worker.WorkerDownload;
 import jakarta.validation.Valid;
 import java.io.InputStream;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -35,6 +37,12 @@ public class JobController {
     @GetMapping("/{id}")
     public JobResponse get(@PathVariable UUID id) {
         return service.get(id);
+    }
+
+    @GetMapping("/{id}/outputs")
+    public Map<String, List<String>> outputs(@PathVariable UUID id) {
+        Job job = service.find(id);
+        return Map.of("available", service.availableOutputs(job));
     }
 
     @GetMapping

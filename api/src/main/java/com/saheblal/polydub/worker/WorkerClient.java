@@ -118,6 +118,28 @@ public class WorkerClient {
         }
     }
 
+    public List<String> availableOutputs(String workerJobId) {
+        try {
+            WorkerStatus response =
+                    client.get()
+                            .uri("/jobs/{id}", workerJobId)
+                            .retrieve()
+                            .onStatus(
+                                    HttpStatusCode::isError,
+                                    (request, response1) -> {
+                                        throw new WorkerHttpException(
+                                                response1.getStatusCode().value());
+                                    })
+                            .body(WorkerStatus.class);
+            return response == null || response.outputs() == null ? List.of() : response.outputs();
+        } catch (WorkerHttpException ex) {
+            if (ex.status == 404) throw new WorkerRejectedException("Worker job no longer exists");
+            throw new WorkerUnavailableException("Worker returned " + ex.status, ex);
+        } catch (RestClientException ex) {
+            throw new WorkerUnavailableException("Worker unavailable", ex);
+        }
+    }
+
     private record WorkerJobRequest(
             String url,
             List<String> languages,

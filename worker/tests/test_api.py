@@ -120,6 +120,20 @@ def test_output_download_and_path_validation(tmp_path: Path):
     assert client.get("/jobs/not-valid/output/hi").status_code == 404
 
 
+def test_job_status_lists_existing_outputs(tmp_path: Path):
+    root = tmp_path / "jobs"
+    client = TestClient(create_app(root))
+    job_id = "b" * 32
+    job_dir = root / job_id
+    job_dir.mkdir(parents=True)
+    (job_dir / "job.json").write_text(
+        json.dumps({"id": job_id, "status": "DONE", "languages": ["hi", "mr"]})
+    )
+    (job_dir / "output.hi.mp4").write_bytes(b"video")
+    result = client.get(f"/jobs/{job_id}")
+    assert result.json()["outputs"] == ["hi"]
+
+
 def test_success_without_requested_output_is_failed(tmp_path: Path):
     with patch(
         "dubber.api.subprocess.run",

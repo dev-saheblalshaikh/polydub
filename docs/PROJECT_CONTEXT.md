@@ -93,12 +93,14 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 - Step 12 follow-up: Fixed failed-job error rendering, mobile player stickiness, and narrowed friendly-error matching to specific YouTube, yt-dlp, and TTS signatures; added realistic stderr coverage including Gemini 503.
 - Step 13: Added stage-aware friendly failure messages based on worker error patterns, plus a responsive PolyDub video-platform UI with persistent theme choice, SVG favicon, thumbnails, and preserved player/list state.
 - Step 14: Restyled job thumbnails as compact responsive cards, added YouTube ID parsing for youtu.be/watch/shorts URLs, dark scrollbar/progress styling, hid zero-progress FAILED bars, and mapped the distinct FAILED database tail errors to friendly messages. Rewrote README with current architecture, stack, Compose variables, API, tests, hook, limitations, and demo placeholder. Tests/checks/build recorded below.
+- Step 15: Added worker output availability reporting and Java `/outputs` handling, cached UI output checks and unavailable-file messaging, safer mobile player sizing, FAILED progress/stage persistence, exact HF token matching, a P favicon, and no-Docker run instructions. Python tests passed; API image compiled and Compose restarted; Spotless session produced no output before timeout.
 
 ## Open issues
 - Marathi ASR accuracy may be weak: needs manual check.
 - Marathi TTS voices: confirm edge-tts availability at Step 4.
 - On short clips with laughter and overlap (`s-1eJMrSF1c`), Whisper medium drops lines even with `--no-vad`, and diarization merges two speakers. Accepted as a known limitation for now.
 - Step 9 open issue: live YouTube job smoke testing depends on Docker image builds, credentials, and network access.
+- Step 15 open issue: host Maven/Spotless commands can hang without output in this environment; the API Docker build compiled successfully.
 
 ## Step 14 verification
 - MySQL FAILED error tails observed: torchaudio library load failure; Hugging Face cache permission denied; worker job no longer exists. These are mapped without exposing secrets.

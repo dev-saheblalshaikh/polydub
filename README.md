@@ -27,6 +27,22 @@ docker compose up --build -d
 
 Open `http://127.0.0.1:8080`. The API and worker read: `MYSQL_URL`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `POLYDUB_WORKER_URL`, `GEMINI_API_KEY`, `GEMINI_MODEL`, and `HF_TOKEN`. `GEMINI_API_KEY` is used for translation; `HF_TOKEN` is a Hugging Face token. Before transcription, accept the terms for the Hugging Face models used by the worker and provide the token. The model/cache volume is persistent.
 
+Compose sets `MYSQL_URL` and `POLYDUB_WORKER_URL` for the API itself.
+
+## Run without Docker
+
+Create a Python virtual environment, install both requirement sets, and install the worker:
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r worker\requirements.txt
+python -m pip install -r worker\requirements-ml.txt
+python -m pip install -e worker
+```
+
+Install `ffmpeg` and Deno on `PATH`. Accept the gated Hugging Face model terms for `pyannote/speaker-diarization-community-1`, then set `HF_TOKEN` and the translation variables. Run a job with `python -m dubber.cli dub "https://youtu.be/..." --lang hi --lang mr --out work`. Start the worker with `python -m uvicorn dubber.api:app --host 127.0.0.1 --port 8000`, configure MySQL and `POLYDUB_WORKER_URL`, then start Spring Boot from `api` with `./mvnw spring-boot:run` (Windows: `.\\mvnw.cmd spring-boot:run`).
+
 ## API
 
 - `POST /api/jobs` — create a job with `sourceUrl`, `languages`, and optional `numSpeakers`.

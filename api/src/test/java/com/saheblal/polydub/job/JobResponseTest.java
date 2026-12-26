@@ -19,6 +19,9 @@ class JobResponseTest {
         assertEquals(
                 "Dubbing failed. Check worker logs.",
                 response("ERROR: Gemini API returned 503 Service Unavailable").error());
+        assertEquals(
+                "Dubbing failed. Check worker logs.",
+                response("Hugging Face token is required").error());
         assertEquals("Missing Hugging Face token.", response("HF_TOKEN is required").error());
         assertEquals(
                 "Missing translation API key.", response("GEMINI_API_KEY is required").error());

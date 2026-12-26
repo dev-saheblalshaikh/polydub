@@ -9,6 +9,7 @@ const themeToggle = document.querySelector("#theme-toggle");
 let activePlayer = null;
 let showFailed = false;
 const visibleFailedIds = new Set();
+const outputsCache = new Map();
 
 function text(element, value) {
     element.textContent = value || "";
@@ -84,9 +85,24 @@ function makeJob(job) {
         card.append(progress, stage);
     }
     if (job.status === "DONE") {
+        const available = outputsCache.get(job.id);
+        if (!available) {
+            const checking = document.createElement("p");
+            checking.className = "muted";
+            text(checking, "Checking files...");
+            card.append(checking);
+            return card;
+        }
+        if (!available.length) {
+            const missing = document.createElement("p");
+            missing.className = "error";
+            text(missing, "Video files are no longer available. Create the job again.");
+            card.append(missing);
+            return card;
+        }
         const actions = document.createElement("div");
         actions.className = "actions";
-        job.languages.forEach((language) => {
+        available.forEach((language) => {
             const play = document.createElement("button");
             text(play, `Play ${language}`);
             play.addEventListener("click", async () => {
@@ -108,14 +124,15 @@ function makeJob(job) {
 }
 
 async function playVideo(id, language) {
-    if (activePlayer) {
-        activePlayer.video.pause();
-        URL.revokeObjectURL(activePlayer.url);
-        activePlayer.video.remove();
-    }
+    closePlayer();
     const response = await fetch(
         `/api/jobs/${encodeURIComponent(id)}/output/${encodeURIComponent(language)}`,
     );
+    if (response.status === 404) {
+        outputsCache.delete(id);
+        await loadJobs();
+        throw new Error("Video file is no longer available.");
+    }
     if (!response.ok) throw new Error(`Could not load ${language} output`);
     const url = URL.createObjectURL(await response.blob());
     const video = document.createElement("video");
@@ -128,7 +145,11 @@ async function playVideo(id, language) {
     playerPanel.replaceChildren(close, video);
     playerPanel.hidden = false;
     activePlayer = { url, video };
-    await video.play();
+    try {
+        await video.play();
+    } catch (_) {
+        text(fetchError, "This browser can't play this video. Download it instead.");
+    }
 }
 
 function applyTheme(theme) {
@@ -159,6 +180,15 @@ async function loadJobs() {
         const response = await fetch("/api/jobs?page=0&size=100");
         if (!response.ok) throw new Error("Could not load jobs");
         const page = await response.json();
+        await Promise.all(page.content.filter((job) => job.status === "DONE" && !outputsCache.has(job.id)).map(async (job) => {
+            try {
+                const outputResponse = await fetch(`/api/jobs/${encodeURIComponent(job.id)}/outputs`);
+                if (!outputResponse.ok) throw new Error("output check failed");
+                outputsCache.set(job.id, (await outputResponse.json()).available || []);
+            } catch (_) {
+                outputsCache.delete(job.id);
+            }
+        }));
         const scrollTop = jobsElement.parentElement.scrollTop;
         const openErrors = new Set([...jobsElement.querySelectorAll("article")]
             .filter((card) => card.querySelector("details")?.open)

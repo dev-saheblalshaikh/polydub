@@ -40,8 +40,7 @@ public record JobResponse(
             return "Video unavailable.";
         if (value.contains("yt-dlp") && (value.contains("download") || value.contains("error:")))
             return "Download failed.";
-        if (value.contains("hf_token") || value.contains("hugging face"))
-            return "Missing Hugging Face token.";
+        if (value.contains("hf_token")) return "Missing Hugging Face token.";
         if (value.contains("gemini_api_key") || value.contains("api key"))
             return "Missing translation API key.";
         if (value.contains("quota") || value.contains("429")) return "API quota exceeded.";
