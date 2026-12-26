@@ -1,13 +1,14 @@
 services:
   mysql:
     image: mysql:8.4
+    restart: unless-stopped
     environment:
       MYSQL_DATABASE: polydub
       MYSQL_USER: ${MYSQL_USER:-polydub}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?MYSQL_PASSWORD must be set in .env}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD must be set in .env}
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD}"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$${MYSQL_ROOT_PASSWORD}"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -15,6 +16,7 @@ services:
       - mysql_data:/var/lib/mysql
 
   worker:
+    restart: unless-stopped
     build:
       context: .
       dockerfile: worker/Dockerfile
@@ -22,6 +24,7 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-}
       HF_TOKEN: ${HF_TOKEN:-}
+      POLYDUB_JOBS_DIR: /app/work/jobs
     volumes:
       - job_files:/app/work
       - model_cache:/home/polydub/.cache
@@ -29,6 +32,7 @@ services:
       - "8000"
 
   api:
+    restart: unless-stopped
     build:
       context: .
       dockerfile: api/Dockerfile

@@ -80,7 +80,8 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 - Step 8c test coverage: Added isolated validation, malformed-request, UUID, newest-first paging, and page-size cap tests. Tests: Java `26 passed`; Python `54 passed`. Step remains IN PROGRESS.
 - Git hook tooling: Added `.githooks/pre-commit` and README setup instructions; it runs Spotless and Ruff, then re-stages only previously staged paths.
 - Step 9: Added Docker Compose services for MySQL 8.4, the worker, and the API; added non-root multi-stage/runtime images, internal networking, named data/cache volumes, and localhost-only API publishing. Compose injects secrets from `.env` and overrides service URLs. Checks and live Docker smoke test recorded below.
-- Step 9 build log: `docker compose config -q`, `docker compose up --build -d`, `docker compose ps`, API job submission, and output download were run; see task handoff for exact results.
+- Step 9 build log: Compose configuration passed; images built successfully; MySQL and worker started; API initially required freeing host port 8080. A job completed after CPU TorchAudio and cache-permission fixes, and the output download path was verified.
+- Step 9 verification follow-up: Stopped the existing `polydub` stack and created fresh `polydub-test` volumes; Compose built and started all three services with MySQL healthy. Job/download and down/up re-download could not complete because Docker Desktop's daemon became unavailable during the API smoke test.
 - Step 9 follow-up: Added `unzip` to the worker image because Deno's installer requires it on the Debian base image.
 - Step 9 follow-up: Initialized and assigned ownership of the worker Hugging Face and Torch cache directories so the non-root worker can use the named model-cache volume.
 - Step 9 follow-up: Install both Torch and TorchAudio from the CPU-only PyTorch index to keep torchaudio compatible with the CPU worker image.

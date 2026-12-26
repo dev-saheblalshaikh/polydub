@@ -5,4 +5,5 @@
 **/.pytest_cache
 api/target
 worker/*.egg-info
+worker/tests
 work
