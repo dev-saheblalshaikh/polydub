@@ -85,6 +85,8 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 - Step 9 follow-up: Added `unzip` to the worker image because Deno's installer requires it on the Debian base image.
 - Step 9 follow-up: Initialized and assigned ownership of the worker Hugging Face and Torch cache directories so the non-root worker can use the named model-cache volume.
 - Step 9 follow-up: Install both Torch and TorchAudio from the CPU-only PyTorch index to keep torchaudio compatible with the CPU worker image.
+- Step 10: Added a framework-free static web UI for job creation, polling, validation errors, blob playback, and downloads. Added a root-page MockMvc test; no API behavior or dependencies changed.
+- Step 10 follow-up: Confirmed the five-second refresh replaced the job list containing the active video. Moved playback to one shared player outside the refreshed list; refreshes now leave its element, source, and object URL untouched.
 
 ## Open issues
 - Marathi ASR accuracy may be weak: needs manual check.

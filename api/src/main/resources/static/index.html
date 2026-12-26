@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PolyDub</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="shell">
+    <h1>PolyDub</h1>
+    <p class="muted">Dub your own YouTube interviews into English, Hindi, or Marathi.</p>
+    <form id="job-form" class="card">
+      <label for="source-url">YouTube URL</label>
+      <input id="source-url" name="sourceUrl" type="url" required placeholder="https://youtu.be/...">
+      <fieldset>
+        <legend>Languages</legend>
+        <label><input type="checkbox" name="language" value="en"> English</label>
+        <label><input type="checkbox" name="language" value="hi"> Hindi</label>
+        <label><input type="checkbox" name="language" value="mr"> Marathi</label>
+      </fieldset>
+      <label for="speakers">Number of speakers (optional)</label>
+      <input id="speakers" name="numSpeakers" type="number" min="1">
+      <button type="submit">Create job</button>
+      <p id="form-message" class="message" role="alert"></p>
+    </form>
+    <section id="player-panel" class="card" hidden aria-label="Video player"></section>
+    <section aria-labelledby="jobs-heading">
+      <h2 id="jobs-heading">Jobs</h2>
+      <p id="loading" class="muted">Loading jobs…</p>
+      <p id="fetch-error" class="message error" role="alert"></p>
+      <div id="jobs" class="jobs"></div>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
