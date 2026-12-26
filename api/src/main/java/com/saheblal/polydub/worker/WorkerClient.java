@@ -7,7 +7,6 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.http.HttpStatus;
 import java.io.IOException;
-import java.io.OutputStream;
 import java.net.ConnectException;
 import java.net.NoRouteToHostException;
 import java.net.UnknownHostException;
@@ -19,29 +18,13 @@ public class WorkerClient {
     public WorkerClient(RestClient client) { this(client, client); }
     public WorkerClient(RestClient client, RestClient outputClient) { this.client = client; this.outputClient = outputClient; }
 
-    public void streamOutput(String workerJobId, String language, OutputStream output) {
+    public WorkerDownload openOutput(String workerJobId, String language) {
         try {
-            outputClient.get().uri("/jobs/{id}/output/{lang}", workerJobId, language).exchange((request, response) -> {
+            return outputClient.get().uri("/jobs/{id}/output/{lang}", workerJobId, language).exchange((request, response) -> {
                 if (response.getStatusCode().value() == 404) throw new WorkerOutputNotFoundException();
                 if (!response.getStatusCode().is2xxSuccessful()) throw new WorkerUnavailableException("Worker returned " + response.getStatusCode().value(), null);
-                try { response.getBody().transferTo(output); return null; }
-                catch (IOException ex) { throw new WorkerUnavailableException("Worker output stream failed", ex); }
-            });
-        } catch (WorkerOutputNotFoundException | WorkerUnavailableException ex) { throw ex;
-        } catch (ResourceAccessException ex) {
-            if (!containsIOException(ex)) throw new WorkerUnavailableException("Worker unavailable", ex);
-        } catch (RestClientException ex) {
-            if (!containsIOException(ex)) throw new WorkerUnavailableException("Worker output request failed", ex);
-        }
-    }
-
-    public void checkOutput(String workerJobId, String language) {
-        try {
-            outputClient.get().uri("/jobs/{id}/output/{lang}", workerJobId, language).exchange((request, response) -> {
-                if (response.getStatusCode().value() == 404) throw new WorkerOutputNotFoundException();
-                if (!response.getStatusCode().is2xxSuccessful()) throw new WorkerUnavailableException("Worker returned " + response.getStatusCode().value(), null);
-                return null;
-            });
+                return new WorkerDownload(response);
+            }, false);
         } catch (WorkerOutputNotFoundException | WorkerUnavailableException ex) { throw ex;
         } catch (RestClientException ex) { throw new WorkerUnavailableException("Worker unavailable", ex); }
     }
@@ -90,9 +73,4 @@ public class WorkerClient {
         return false;
     }
     private static String causeMessage(Throwable error) { return error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage(); }
-    private static boolean containsIOException(Throwable error) {
-        for (Throwable current = error; current != null; current = current.getCause())
-            if (current instanceof IOException) return true;
-        return false;
-    }
 }

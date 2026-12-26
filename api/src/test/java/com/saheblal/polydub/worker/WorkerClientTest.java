@@ -11,8 +11,22 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 
 class WorkerClientTest {
+    @Test
+    void opensOneStreamingResponseAndPreservesBytes() throws Exception {
+        RestClient.Builder builder = RestClient.builder().baseUrl("http://worker.test");
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        WorkerClient client = new WorkerClient(builder.build());
+        byte[] bytes = "video".getBytes();
+        server.expect(requestTo("http://worker.test/jobs/id/output/hi"))
+                .andRespond(withSuccess(bytes, MediaType.parseMediaType("video/mp4")));
+        try (WorkerDownload download = client.openOutput("id", "hi")) {
+            assertArrayEquals(bytes, download.body().readAllBytes());
+        }
+        server.verify();
+    }
     @Test
     void usesOpaqueWorkerIdWithoutDashesForStatusUrl() {
         RestClient.Builder builder = RestClient.builder().baseUrl("http://worker.test");

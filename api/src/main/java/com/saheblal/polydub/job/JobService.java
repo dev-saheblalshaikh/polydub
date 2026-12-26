@@ -1,6 +1,5 @@
 package com.saheblal.polydub.job;
 
-import java.io.OutputStream;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -9,6 +8,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import com.saheblal.polydub.worker.WorkerClient;
+import com.saheblal.polydub.worker.WorkerDownload;
 
 @Service
 public class JobService {
@@ -34,12 +34,8 @@ public class JobService {
         return repository.findById(id).orElseThrow(() -> new JobNotFoundException(id));
     }
 
-    public void streamOutput(Job job, String language, OutputStream output) {
-        worker.streamOutput(job.getWorkerJobId(), language, output);
-    }
-
-    public void checkOutput(Job job, String language) {
-        worker.checkOutput(job.getWorkerJobId(), language);
+    public WorkerDownload openOutput(Job job, String language) {
+        return worker.openOutput(job.getWorkerJobId(), language);
     }
 
     public JobPageResponse list(int page, int size) {

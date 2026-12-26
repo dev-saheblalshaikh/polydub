@@ -83,3 +83,43 @@ def test_restart_marks_unfinished_failed(tmp_path: Path):
     result = client.get(f"/jobs/{job_id}").json()
     assert result["status"] == "FAILED"
     assert "restart" in result["error"]
+
+
+def test_job_read_retries_permission_error(tmp_path: Path, monkeypatch):
+    root = tmp_path / "jobs"
+    path = root / ("c" * 32) / "job.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"id": "c" * 32, "status": "DONE"}))
+    original = Path.read_text
+    attempts = {"count": 0}
+
+    def flaky(self, *args, **kwargs):
+        if self == path and attempts["count"] < 2:
+            attempts["count"] += 1
+            raise PermissionError("locked")
+        return original(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", flaky)
+    client = TestClient(create_app(root))
+    assert client.get(f"/jobs/{'c' * 32}").status_code == 200
+    assert attempts["count"] == 2
+
+
+def test_job_replace_retries_permission_error(tmp_path: Path, monkeypatch):
+    root = tmp_path / "jobs"
+    path = root / ("d" * 32) / "job.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"id": "d" * 32, "status": "RUNNING"}))
+    original = Path.replace
+    attempts = {"count": 0}
+
+    def flaky(self, target, *args, **kwargs):
+        if target == path and attempts["count"] < 2:
+            attempts["count"] += 1
+            raise PermissionError("locked")
+        return original(self, target, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "replace", flaky)
+    client = TestClient(create_app(root))
+    assert client.get(f"/jobs/{'d' * 32}").json()["status"] == "FAILED"
+    assert attempts["count"] == 2

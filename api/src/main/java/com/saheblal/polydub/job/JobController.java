@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
 import jakarta.validation.Valid;
+import com.saheblal.polydub.worker.WorkerDownload;
+import java.io.InputStream;
 
 @RestController
 @RequestMapping("/api/jobs")
@@ -52,8 +54,13 @@ public class JobController {
         if (job.getStatus() != JobStatus.DONE) {
             throw new JobOutputNotReadyException();
         }
-        service.checkOutput(job, lang);
-        StreamingResponseBody body = out -> service.streamOutput(job, lang, out);
-        return ResponseEntity.ok().contentType(org.springframework.http.MediaType.valueOf("video/mp4")).body(body);
+        WorkerDownload download = service.openOutput(job, lang);
+        StreamingResponseBody body = out -> {
+            try (download; InputStream input = download.body()) { input.transferTo(out); }
+        };
+        ResponseEntity.BodyBuilder response = ResponseEntity.ok().contentType(org.springframework.http.MediaType.valueOf("video/mp4"));
+        long length = download.headers().getContentLength();
+        if (length >= 0) response.contentLength(length);
+        return response.body(body);
     }
 }

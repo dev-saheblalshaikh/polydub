@@ -28,8 +28,8 @@ class JobRequest(BaseModel):
 
 
 class JobStore:
-    _LOCK_RETRIES = 3
-    _LOCK_DELAY = 0.01
+    _LOCK_RETRIES = 10
+    _LOCK_DELAY = 0.05
     def __init__(self, root: Path):
         self.root = root
         self.root.mkdir(parents=True, exist_ok=True)
