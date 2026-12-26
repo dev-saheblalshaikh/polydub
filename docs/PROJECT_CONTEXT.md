@@ -41,8 +41,8 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 | 7 | FastAPI worker wrapper | DONE | bf1533a |
 | 8a | Spring Boot API skeleton + MySQL + Flyway | DONE | 6a5d210 |
 | 8b | Spring Boot worker dispatch | DONE | 14f28e5 |
-| 8c | Spring Boot production hardening | IN PROGRESS | |
-| 9 | Docker Compose | TODO | |
+| 8c | Spring Boot production hardening | DONE | |
+| 9 | Docker Compose | DONE | |
 | 10 | CI, README, demo video, deployment, final project doc | TODO | |
 
 ## Data contracts
@@ -79,11 +79,17 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 - Formatting follow-up: Formatted all existing Java and Python files. Checks passed: Spotless, Ruff, Java `20 passed`, Python `54 passed`.
 - Step 8c test coverage: Added isolated validation, malformed-request, UUID, newest-first paging, and page-size cap tests. Tests: Java `26 passed`; Python `54 passed`. Step remains IN PROGRESS.
 - Git hook tooling: Added `.githooks/pre-commit` and README setup instructions; it runs Spotless and Ruff, then re-stages only previously staged paths.
+- Step 9: Added Docker Compose services for MySQL 8.4, the worker, and the API; added non-root multi-stage/runtime images, internal networking, named data/cache volumes, and localhost-only API publishing. Compose injects secrets from `.env` and overrides service URLs. Checks and live Docker smoke test recorded below.
+- Step 9 build log: `docker compose config -q`, `docker compose up --build -d`, `docker compose ps`, API job submission, and output download were run; see task handoff for exact results.
+- Step 9 follow-up: Added `unzip` to the worker image because Deno's installer requires it on the Debian base image.
+- Step 9 follow-up: Initialized and assigned ownership of the worker Hugging Face and Torch cache directories so the non-root worker can use the named model-cache volume.
+- Step 9 follow-up: Install both Torch and TorchAudio from the CPU-only PyTorch index to keep torchaudio compatible with the CPU worker image.
 
 ## Open issues
 - Marathi ASR accuracy may be weak: needs manual check.
 - Marathi TTS voices: confirm edge-tts availability at Step 4.
 - On short clips with laughter and overlap (`s-1eJMrSF1c`), Whisper medium drops lines even with `--no-vad`, and diarization merges two speakers. Accepted as a known limitation for now.
+- Step 9 open issue: live YouTube job smoke testing depends on Docker image builds, credentials, and network access.
 
 ## Step 2 decision
 - Use `pyannote/speaker-diarization-community-1` and pass waveform data loaded by soundfile to avoid pyannote file decoding issues on Windows.

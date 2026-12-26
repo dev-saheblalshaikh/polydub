@@ -113,3 +113,15 @@ python -m uvicorn dubber.api:app --host 127.0.0.1 --port 8000
 cd api
 .\mvnw.cmd spring-boot:run
 ```
+
+## Step 9: Docker Compose
+
+Copy `.env.example` to `.env`, set `MYSQL_PASSWORD` and `MYSQL_ROOT_PASSWORD`, and add any required model/API secrets. Then run:
+
+```powershell
+docker compose config -q
+docker compose up --build -d
+docker compose ps
+```
+
+The API is available at `http://127.0.0.1:8080`; MySQL and the worker are internal services. Submit jobs with `POST /api/jobs` as described above. Job files and model caches use named volumes.
