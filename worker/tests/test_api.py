@@ -8,6 +8,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from dubber.api import JobStore, create_app
+from dubber.cli import _progress
 
 
 def _wait_for_status(client: TestClient, job_id: str, status: str) -> dict:
@@ -90,6 +91,17 @@ def test_job_status_includes_progress_and_stage(tmp_path: Path):
     job = client.get(f"/jobs/{response.json()['id']}").json()
     assert job["progress"] == 0
     assert job["stage"] == "queued"
+
+
+def test_progress_write_permission_error_does_not_fail_job(tmp_path: Path, monkeypatch):
+    target = tmp_path / "progress.json"
+    monkeypatch.setenv("POLYDUB_PROGRESS_FILE", str(target))
+
+    def denied(*args, **kwargs):
+        raise PermissionError("locked")
+
+    monkeypatch.setattr(Path, "write_text", denied)
+    _progress(50, "voicing")
 
 
 def test_output_download_and_path_validation(tmp_path: Path):

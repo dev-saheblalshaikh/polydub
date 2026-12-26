@@ -12,6 +12,8 @@
             <p class="muted">
                 Dub your own YouTube interviews into English, Hindi, or Marathi.
             </p>
+            <div class="columns">
+              <div class="left-column">
             <form id="job-form" class="card">
                 <label for="source-url">YouTube URL</label>
                 <input
@@ -43,16 +45,19 @@
             </form>
             <section
                 id="player-panel"
-                class="card"
+                class="card player-panel"
                 hidden
                 aria-label="Video player"
             ></section>
-            <section aria-labelledby="jobs-heading">
+              </div>
+              <section class="jobs-column" aria-labelledby="jobs-heading">
                 <h2 id="jobs-heading">Jobs</h2>
+                <button id="failed-toggle" type="button">Show failed (0)</button>
                 <p id="loading" class="muted">Loading jobs…</p>
                 <p id="fetch-error" class="message error" role="alert"></p>
                 <div id="jobs" class="jobs"></div>
-            </section>
+              </section>
+            </div>
         </main>
         <script src="/app.js"></script>
     </body>

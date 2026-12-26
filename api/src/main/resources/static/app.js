@@ -4,15 +4,27 @@ const loading = document.querySelector("#loading");
 const fetchError = document.querySelector("#fetch-error");
 const formMessage = document.querySelector("#form-message");
 const playerPanel = document.querySelector("#player-panel");
+const failedToggle = document.querySelector("#failed-toggle");
 let activePlayer = null;
+let showFailed = false;
+const visibleFailedIds = new Set();
 
 function text(element, value) {
     element.textContent = value || "";
 }
 
+function duration(job) {
+    const end = job.status === "RUNNING" || job.status === "QUEUED" ? Date.now() : Date.parse(job.updatedAt);
+    let seconds = Math.max(0, Math.floor((end - Date.parse(job.createdAt)) / 1000));
+    const minutes = Math.floor(seconds / 60);
+    seconds %= 60;
+    return `${minutes ? `${minutes}m ` : ""}${seconds}s`;
+}
+
 function makeJob(job) {
     const card = document.createElement("article");
     card.className = "job";
+    card.dataset.id = job.id;
     const header = document.createElement("div");
     header.className = "job-header";
     const title = document.createElement("strong");
@@ -22,11 +34,18 @@ function makeJob(job) {
     text(badge, job.status);
     header.append(title, badge);
     card.append(header);
+    const timing = document.createElement("p");
+    timing.className = "muted job-time";
+    text(timing, `${new Date(job.createdAt).toLocaleString()} · ${job.status === "RUNNING" ? "Elapsed" : "Total"}: ${duration(job)}`);
+    card.append(timing);
     if (job.status === "FAILED") {
         const error = document.createElement("p");
         error.className = "error";
-        text(error, job.error);
-        card.append(error);
+        const details = document.createElement("details");
+        const summary = document.createElement("summary");
+        text(summary, "Error");
+        details.append(summary, error);
+        card.append(details);
     }
     if (
         job.status === "QUEUED" ||
@@ -79,10 +98,23 @@ async function playVideo(id, language) {
     const video = document.createElement("video");
     video.controls = true;
     video.src = url;
-    playerPanel.replaceChildren(video);
+    const close = document.createElement("button");
+    close.className = "player-close";
+    text(close, "Close");
+    close.addEventListener("click", closePlayer);
+    playerPanel.replaceChildren(close, video);
     playerPanel.hidden = false;
     activePlayer = { url, video };
     await video.play();
+}
+
+function closePlayer() {
+    if (!activePlayer) return;
+    activePlayer.video.pause();
+    URL.revokeObjectURL(activePlayer.url);
+    activePlayer = null;
+    playerPanel.replaceChildren();
+    playerPanel.hidden = true;
 }
 
 async function loadJobs() {
@@ -90,14 +122,31 @@ async function loadJobs() {
         const response = await fetch("/api/jobs?page=0&size=100");
         if (!response.ok) throw new Error("Could not load jobs");
         const page = await response.json();
+        const scrollTop = jobsElement.parentElement.scrollTop;
+        const openErrors = new Set([...jobsElement.querySelectorAll("article")]
+            .filter((card) => card.querySelector("details")?.open)
+            .map((card) => card.dataset.id));
+        page.content.filter((job) => job.status !== "FAILED").forEach((job) => visibleFailedIds.delete(job.id));
+        page.content.filter((job) => job.status === "FAILED").forEach((job) => {
+            if (jobsElement.querySelector(`[data-id="${job.id}"]`)) visibleFailedIds.add(job.id);
+        });
+        const failed = page.content.filter((job) => job.status === "FAILED");
+        text(failedToggle, `${showFailed ? "Hide" : "Show"} failed (${failed.length})`);
+        const visible = page.content.filter((job) => job.status !== "FAILED" || showFailed || visibleFailedIds.has(job.id));
         text(fetchError, "");
         loading.hidden = true;
-        jobsElement.replaceChildren(...page.content.map(makeJob));
+        jobsElement.replaceChildren(...visible.map(makeJob));
+        [...jobsElement.children].forEach((card) => {
+            if (openErrors.has(card.dataset.id)) card.querySelector("details")?.setAttribute("open", "");
+        });
+        jobsElement.parentElement.scrollTop = scrollTop;
     } catch (error) {
         text(fetchError, error.message);
         loading.hidden = true;
     }
 }
+
+failedToggle.addEventListener("click", () => { showFailed = !showFailed; loadJobs(); });
 
 form.addEventListener("submit", async (event) => {
     event.preventDefault();

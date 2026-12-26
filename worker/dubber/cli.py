@@ -3,6 +3,7 @@ import logging
 import sys
 import json
 import os
+import time
 from pathlib import Path
 
 from dubber.ingest import IngestError, download_video, extract_audio
@@ -10,6 +11,8 @@ from dubber.models import JobManifest
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
+_PROGRESS_RETRIES = 3
+_PROGRESS_RETRY_DELAY = 0.05
 
 
 def _progress(value: int, stage: str) -> None:
@@ -18,10 +21,20 @@ def _progress(value: int, stage: str) -> None:
         return
     target = Path(path)
     temporary = target.with_name(f".{target.name}.tmp")
-    temporary.write_text(
-        json.dumps({"progress": value, "stage": stage}), encoding="utf-8"
-    )
-    temporary.replace(target)
+    for attempt in range(_PROGRESS_RETRIES):
+        try:
+            temporary.write_text(
+                json.dumps({"progress": value, "stage": stage}), encoding="utf-8"
+            )
+            temporary.replace(target)
+            return
+        except PermissionError:
+            if attempt + 1 == _PROGRESS_RETRIES:
+                logger.warning("Could not write progress file %s; continuing", target)
+                return
+            time.sleep(_PROGRESS_RETRY_DELAY)
+        finally:
+            temporary.unlink(missing_ok=True)
 
 
 def main() -> int:

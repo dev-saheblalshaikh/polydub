@@ -13,10 +13,12 @@ body {
 }
 
 .shell {
-    width: min(760px, 100%);
+    width: min(1180px, 100%);
     margin: 0 auto;
     padding: 2rem 1rem;
 }
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 0.9fr); gap: 1rem; }
+.jobs-column { min-height: 0; max-height: calc(100vh - 4rem); overflow: auto; padding-right: .5rem; }
 
 .card,
 .job {
@@ -111,4 +113,10 @@ a {
 video {
     width: 100%;
     margin-top: 1rem;
+}
+.player-close { float: right; }
+@media (max-width: 700px) {
+    .columns { display: block; }
+    .player-panel { position: sticky; top: 0; z-index: 2; }
+    .jobs-column { max-height: none; overflow: visible; }
 }
