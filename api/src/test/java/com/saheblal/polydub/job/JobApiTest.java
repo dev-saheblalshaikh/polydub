@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -17,6 +18,12 @@ import org.springframework.test.web.servlet.MockMvc;
 class JobApiTest {
 
     @Autowired MockMvc mvc;
+    @Autowired JobRepository repository;
+
+    @BeforeEach
+    void isolateDatabase() {
+        repository.deleteAll();
+    }
 
     @Test
     void createReturnsQueuedAndGetReturnsJob() throws Exception {
@@ -70,5 +77,85 @@ class JobApiTest {
                                 .content(
                                         "{\"sourceUrl\":\"https://youtu.be/x\",\"languages\":[\"en\"],\"numSpeakers\":0}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void validationErrorNamesSourceUrlField() throws Exception {
+        mvc.perform(
+                        post("/api/jobs")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        "{\"sourceUrl\":\"https://example.com/x\",\"languages\":[\"hi\"]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(
+                        jsonPath("$.message")
+                                .value(org.hamcrest.Matchers.containsString("sourceUrl")));
+    }
+
+    @Test
+    void validationErrorNamesLanguagesField() throws Exception {
+        mvc.perform(
+                        post("/api/jobs")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        "{\"sourceUrl\":\"https://youtu.be/x\",\"languages\":[\"fr\"]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(
+                        jsonPath("$.message")
+                                .value(org.hamcrest.Matchers.containsString("languages")));
+    }
+
+    @Test
+    void validationErrorNamesNumSpeakersField() throws Exception {
+        mvc.perform(
+                        post("/api/jobs")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        "{\"sourceUrl\":\"https://youtu.be/x\",\"languages\":[\"en\"],\"numSpeakers\":0}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(
+                        jsonPath("$.message")
+                                .value(org.hamcrest.Matchers.containsString("numSpeakers")));
+    }
+
+    @Test
+    void malformedJsonReturnsBadRequest() throws Exception {
+        mvc.perform(post("/api/jobs").contentType(MediaType.APPLICATION_JSON).content("{bad"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+    }
+
+    @Test
+    void badUuidReturnsBadRequest() throws Exception {
+        mvc.perform(get("/api/jobs/not-a-uuid"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+    }
+
+    @Test
+    void listIsNewestFirstAndCapsPageSize() throws Exception {
+        String body = "{\"sourceUrl\":\"https://youtu.be/x\",\"languages\":[\"en\"]}";
+        String older =
+                mvc.perform(post("/api/jobs").contentType(MediaType.APPLICATION_JSON).content(body))
+                        .andExpect(status().isCreated())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        String newer =
+                mvc.perform(post("/api/jobs").contentType(MediaType.APPLICATION_JSON).content(body))
+                        .andExpect(status().isCreated())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        String olderId = older.replaceAll(".*\\\"id\\\":\\\"([^\\\"]+)\\\".*", "$1");
+        String newerId = newer.replaceAll(".*\\\"id\\\":\\\"([^\\\"]+)\\\".*", "$1");
+        mvc.perform(get("/api/jobs?page=0&size=1000"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.size").value(100))
+                .andExpect(jsonPath("$.content[0].id").value(newerId))
+                .andExpect(jsonPath("$.content[1].id").value(olderId));
     }
 }
