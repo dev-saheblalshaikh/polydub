@@ -8,16 +8,24 @@ const failedToggle = document.querySelector("#failed-toggle");
 const themeToggle = document.querySelector("#theme-toggle");
 let activePlayer = null;
 let showFailed = false;
+let lastJobs = [];
 const visibleFailedIds = new Set();
 const outputsCache = new Map();
+const languageNames = { en: "English", hi: "Hindi", mr: "Marathi" };
 
 function text(element, value) {
     element.textContent = value || "";
 }
 
 function duration(job) {
-    const end = job.status === "RUNNING" || job.status === "QUEUED" ? Date.now() : Date.parse(job.updatedAt);
-    let seconds = Math.max(0, Math.floor((end - Date.parse(job.createdAt)) / 1000));
+    const end =
+        job.status === "RUNNING" || job.status === "QUEUED"
+            ? Date.now()
+            : Date.parse(job.updatedAt);
+    let seconds = Math.max(
+        0,
+        Math.floor((end - Date.parse(job.createdAt)) / 1000),
+    );
     const minutes = Math.floor(seconds / 60);
     seconds %= 60;
     return `${minutes ? `${minutes}m ` : ""}${seconds}s`;
@@ -26,11 +34,15 @@ function duration(job) {
 function parseTime(value) {
     if (!value.trim()) return null;
     const parts = value.trim().split(":");
-    if (parts.length > 3 || parts.some((part) => !/^\d+$/.test(part))) throw new Error("Time must be seconds, m:ss, or h:mm:ss.");
+    if (parts.length > 3 || parts.some((part) => !/^\d+$/.test(part)))
+        throw new Error("Time must be seconds, m:ss, or h:mm:ss.");
     const numbers = parts.map(Number);
     if (parts.length === 1) return numbers[0];
-    if (numbers.slice(1).some((part) => part >= 60)) throw new Error("Minutes and seconds must be less than 60.");
-    return parts.length === 2 ? numbers[0] * 60 + numbers[1] : numbers[0] * 3600 + numbers[1] * 60 + numbers[2];
+    if (numbers.slice(1).some((part) => part >= 60))
+        throw new Error("Minutes and seconds must be less than 60.");
+    return parts.length === 2
+        ? numbers[0] * 60 + numbers[1]
+        : numbers[0] * 3600 + numbers[1] * 60 + numbers[2];
 }
 
 function rangeLabel(job) {
@@ -39,7 +51,9 @@ function rangeLabel(job) {
         const hours = Math.floor(seconds / 3600);
         const minutes = Math.floor((seconds % 3600) / 60);
         const remainder = seconds % 60;
-        return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${String(remainder).padStart(2, "0")}` : `${minutes}:${String(remainder).padStart(2, "0")}`;
+        return hours
+            ? `${hours}:${String(minutes).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`
+            : `${minutes}:${String(remainder).padStart(2, "0")}`;
     };
     return `${format(job.startSeconds ?? 0)} – ${job.endSeconds == null ? "end" : format(job.endSeconds)}`;
 }
@@ -47,8 +61,10 @@ function rangeLabel(job) {
 function youtubeId(url) {
     try {
         const parsed = new URL(url);
-        if (parsed.hostname === "youtu.be") return parsed.pathname.slice(1).split("/")[0];
-        if (parsed.pathname.startsWith("/shorts/")) return parsed.pathname.split("/")[2];
+        if (parsed.hostname === "youtu.be")
+            return parsed.pathname.slice(1).split("/")[0];
+        if (parsed.pathname.startsWith("/shorts/"))
+            return parsed.pathname.split("/")[2];
         return parsed.searchParams.get("v");
     } catch (_) {
         return null;
@@ -62,7 +78,13 @@ function makeJob(job) {
     const header = document.createElement("div");
     header.className = "job-header";
     const title = document.createElement("strong");
-    text(title, job.sourceUrl);
+    const source = document.createElement("a");
+    source.href = job.sourceUrl;
+    source.target = "_blank";
+    source.rel = "noopener";
+    const sourceId = youtubeId(job.sourceUrl);
+    text(source, sourceId ? `YouTube · ${sourceId}` : job.sourceUrl);
+    title.append(source);
     const badge = document.createElement("span");
     badge.className = `badge ${job.status === "DONE" ? "done" : job.status === "FAILED" ? "failed" : ""}`;
     text(badge, job.status);
@@ -72,18 +94,29 @@ function makeJob(job) {
     thumbnail.alt = "Video thumbnail";
     thumbnail.loading = "lazy";
     const videoId = youtubeId(job.sourceUrl);
-    thumbnail.src = videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : "";
-    thumbnail.onerror = () => { thumbnail.replaceWith(Object.assign(document.createElement("span"), { className: "thumbnail-placeholder" })); };
+    thumbnail.src = videoId
+        ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`
+        : "";
+    thumbnail.onerror = () => {
+        thumbnail.replaceWith(
+            Object.assign(document.createElement("span"), {
+                className: "thumbnail-placeholder",
+            }),
+        );
+    };
     const media = document.createElement("div");
     media.className = "job-media";
     media.append(thumbnail);
     card.append(media);
     const timing = document.createElement("p");
     timing.className = "muted job-time";
-    text(timing, `${new Date(job.createdAt).toLocaleString()} · ${job.status === "RUNNING" ? "Elapsed" : "Total"}: ${duration(job)}`);
+    text(
+        timing,
+        `${new Date(job.createdAt).toLocaleString()} · ${job.status === "RUNNING" ? "Elapsed" : "Total"}: ${duration(job)}`,
+    );
     card.append(timing);
     const range = document.createElement("p");
-    range.className = "muted";
+    range.className = "job-range";
     text(range, rangeLabel(job));
     card.append(range);
     if (job.status === "FAILED") {
@@ -99,14 +132,15 @@ function makeJob(job) {
     if (
         job.status === "QUEUED" ||
         job.status === "RUNNING" ||
-        job.status === "FAILED" && (job.progress ?? 0) > 0
+        (job.status === "FAILED" && (job.progress ?? 0) > 0)
     ) {
         const progress = document.createElement("progress");
         progress.max = 100;
         progress.value = job.progress ?? 0;
         progress.title = `${job.progress ?? 0}%`;
         const stage = document.createElement("span");
-        text(stage, ` ${job.stage || "queued"}`);
+        stage.className = "stage";
+        text(stage, `${job.stage || "queued"} · ${job.progress ?? 0}%`);
         card.append(progress, stage);
     }
     if (job.status === "DONE") {
@@ -121,7 +155,10 @@ function makeJob(job) {
         if (!available.length) {
             const missing = document.createElement("p");
             missing.className = "error";
-            text(missing, "Video files are no longer available. Create the job again.");
+            text(
+                missing,
+                "Video files are no longer available. Create the job again.",
+            );
             card.append(missing);
             return card;
         }
@@ -129,7 +166,7 @@ function makeJob(job) {
         actions.className = "actions";
         available.forEach((language) => {
             const play = document.createElement("button");
-            text(play, `Play ${language}`);
+            text(play, `▶ ${languageNames[language]}`);
             play.addEventListener("click", async () => {
                 try {
                     await playVideo(job.id, language);
@@ -140,8 +177,15 @@ function makeJob(job) {
             const download = document.createElement("a");
             download.href = `/api/jobs/${encodeURIComponent(job.id)}/output/${encodeURIComponent(language)}`;
             download.download = `polydub-${job.id}-${language}.mp4`;
-            text(download, `Download ${language}`);
-            actions.append(play, download);
+            text(download, "Download");
+            download.setAttribute(
+                "aria-label",
+                `Download ${languageNames[language]}`,
+            );
+            const output = document.createElement("span");
+            output.className = "output";
+            output.append(play, download);
+            actions.append(output);
         });
         card.append(actions);
     }
@@ -173,7 +217,10 @@ async function playVideo(id, language) {
     try {
         await video.play();
     } catch (_) {
-        text(fetchError, "This browser can't play this video. Download it instead.");
+        text(
+            fetchError,
+            "This browser can't play this video. Download it instead.",
+        );
     }
 }
 
@@ -184,9 +231,14 @@ function applyTheme(theme) {
 }
 
 const savedTheme = localStorage.getItem("polydub-theme");
-applyTheme(savedTheme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+applyTheme(
+    savedTheme ||
+        (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"),
+);
 themeToggle.addEventListener("click", () => {
-    const next = document.documentElement.classList.contains("dark") ? "light" : "dark";
+    const next = document.documentElement.classList.contains("dark")
+        ? "light"
+        : "dark";
     localStorage.setItem("polydub-theme", next);
     applyTheme(next);
 });
@@ -200,45 +252,99 @@ function closePlayer() {
     playerPanel.hidden = true;
 }
 
+function renderJobs() {
+    const scrollTop = jobsElement.parentElement.scrollTop;
+    const openErrors = new Set(
+        [...jobsElement.querySelectorAll("article")]
+            .filter((card) => card.querySelector("details")?.open)
+            .map((card) => card.dataset.id),
+    );
+    lastJobs
+        .filter((job) => job.status !== "FAILED")
+        .forEach((job) => visibleFailedIds.delete(job.id));
+    lastJobs
+        .filter((job) => job.status === "FAILED")
+        .forEach((job) => {
+            if (jobsElement.querySelector(`[data-id="${job.id}"]`))
+                visibleFailedIds.add(job.id);
+        });
+    const failed = lastJobs.filter((job) => job.status === "FAILED");
+    text(
+        failedToggle,
+        `${showFailed ? "Hide" : "Show"} failed (${failed.length})`,
+    );
+    const visible = lastJobs.filter(
+        (job) =>
+            job.status !== "FAILED" ||
+            showFailed ||
+            visibleFailedIds.has(job.id),
+    );
+    jobsElement.replaceChildren(...visible.map(makeJob));
+    if (!visible.length) {
+        const empty = document.createElement("p");
+        empty.className = "empty";
+        text(empty, "No dubs yet. Paste a YouTube link to create one.");
+        jobsElement.append(empty);
+    }
+    [...jobsElement.children].forEach((card) => {
+        if (openErrors.has(card.dataset.id))
+            card.querySelector("details")?.setAttribute("open", "");
+    });
+    jobsElement.parentElement.scrollTop = scrollTop;
+}
+
 async function loadJobs() {
     try {
         const response = await fetch("/api/jobs?page=0&size=100");
         if (!response.ok) throw new Error("Could not load jobs");
         const page = await response.json();
-        await Promise.all(page.content.filter((job) => job.status === "DONE" && !outputsCache.has(job.id)).map(async (job) => {
-            try {
-                const outputResponse = await fetch(`/api/jobs/${encodeURIComponent(job.id)}/outputs`);
-                if (!outputResponse.ok) throw new Error("output check failed");
-                outputsCache.set(job.id, (await outputResponse.json()).available || []);
-            } catch (_) {
-                outputsCache.delete(job.id);
-            }
-        }));
-        const scrollTop = jobsElement.parentElement.scrollTop;
-        const openErrors = new Set([...jobsElement.querySelectorAll("article")]
-            .filter((card) => card.querySelector("details")?.open)
-            .map((card) => card.dataset.id));
-        page.content.filter((job) => job.status !== "FAILED").forEach((job) => visibleFailedIds.delete(job.id));
-        page.content.filter((job) => job.status === "FAILED").forEach((job) => {
-            if (jobsElement.querySelector(`[data-id="${job.id}"]`)) visibleFailedIds.add(job.id);
-        });
-        const failed = page.content.filter((job) => job.status === "FAILED");
-        text(failedToggle, `${showFailed ? "Hide" : "Show"} failed (${failed.length})`);
-        const visible = page.content.filter((job) => job.status !== "FAILED" || showFailed || visibleFailedIds.has(job.id));
+        await Promise.all(
+            page.content
+                .filter(
+                    (job) => job.status === "DONE" && !outputsCache.has(job.id),
+                )
+                .map(async (job) => {
+                    try {
+                        const outputResponse = await fetch(
+                            `/api/jobs/${encodeURIComponent(job.id)}/outputs`,
+                        );
+                        if (!outputResponse.ok)
+                            throw new Error("output check failed");
+                        outputsCache.set(
+                            job.id,
+                            (await outputResponse.json()).available || [],
+                        );
+                    } catch (_) {
+                        outputsCache.delete(job.id);
+                    }
+                }),
+        );
+        lastJobs = page.content;
         text(fetchError, "");
         loading.hidden = true;
-        jobsElement.replaceChildren(...visible.map(makeJob));
-        [...jobsElement.children].forEach((card) => {
-            if (openErrors.has(card.dataset.id)) card.querySelector("details")?.setAttribute("open", "");
-        });
-        jobsElement.parentElement.scrollTop = scrollTop;
+        renderJobs();
     } catch (error) {
         text(fetchError, error.message);
         loading.hidden = true;
     }
 }
 
-failedToggle.addEventListener("click", () => { showFailed = !showFailed; loadJobs(); });
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closePlayer();
+});
+failedToggle.addEventListener("click", () => {
+    showFailed = !showFailed;
+    failedToggle.setAttribute("aria-checked", String(showFailed));
+    const update = () => {
+        if (!showFailed) {
+            visibleFailedIds.clear();
+            jobsElement.replaceChildren();
+        }
+        renderJobs();
+    };
+    if (document.startViewTransition) document.startViewTransition(update);
+    else update();
+});
 
 form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -252,7 +358,11 @@ form.addEventListener("submit", async (event) => {
         if (speakers) body.numSpeakers = Number(speakers);
         body.startSeconds = parseTime(form.elements.startTime.value);
         body.endSeconds = parseTime(form.elements.endTime.value);
-        if (body.endSeconds != null && body.endSeconds <= (body.startSeconds ?? 0)) throw new Error("End time must be greater than start time.");
+        if (
+            body.endSeconds != null &&
+            body.endSeconds <= (body.startSeconds ?? 0)
+        )
+            throw new Error("End time must be greater than start time.");
         const response = await fetch("/api/jobs", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
