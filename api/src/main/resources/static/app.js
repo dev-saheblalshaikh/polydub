@@ -35,7 +35,13 @@ function parseTime(value) {
 
 function rangeLabel(job) {
     if (job.startSeconds == null && job.endSeconds == null) return "Full video";
-    return `${job.startSeconds ?? 0}s – ${job.endSeconds == null ? "end" : `${job.endSeconds}s`}`;
+    const format = (seconds) => {
+        const hours = Math.floor(seconds / 3600);
+        const minutes = Math.floor((seconds % 3600) / 60);
+        const remainder = seconds % 60;
+        return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${String(remainder).padStart(2, "0")}` : `${minutes}:${String(remainder).padStart(2, "0")}`;
+    };
+    return `${format(job.startSeconds ?? 0)} – ${job.endSeconds == null ? "end" : format(job.endSeconds)}`;
 }
 
 function youtubeId(url) {

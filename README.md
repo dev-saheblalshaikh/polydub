@@ -1,6 +1,6 @@
 # PolyDub
 
-PolyDub accepts the owner's YouTube interview recordings, transcribes and diarizes them, translates speech to English/Hindi/Marathi, synthesizes preset per-speaker voices, and serves downloadable dubbed videos through a small web UI.
+PolyDub accepts the owner's YouTube interview recordings, optionally dubs a selected start/end range, transcribes and diarizes it, translates speech to English/Hindi/Marathi, synthesizes preset per-speaker voices, and serves downloadable dubbed videos through a small web UI.
 
 ```mermaid
 flowchart LR
@@ -41,7 +41,7 @@ python -m pip install -r worker\requirements-ml.txt
 python -m pip install -e worker
 ```
 
-Install `ffmpeg` and Deno on `PATH`. Accept the gated Hugging Face model terms for `pyannote/speaker-diarization-community-1`, then set `HF_TOKEN` and the translation variables. Run a job with `python -m dubber.cli dub "https://youtu.be/..." --lang hi --lang mr --out work`. Start the worker with `python -m uvicorn dubber.api:app --host 127.0.0.1 --port 8000`, configure MySQL and `POLYDUB_WORKER_URL`, then start Spring Boot from `api` with `./mvnw spring-boot:run` (Windows: `.\\mvnw.cmd spring-boot:run`).
+Install `ffmpeg` and Deno on `PATH`. Accept the gated Hugging Face model terms for `pyannote/speaker-diarization-community-1`, then set `HF_TOKEN` and the translation variables. Run a job with `python -m dubber.cli dub "https://youtu.be/..." --lang hi --lang mr --out work`. Start the worker with `python -m uvicorn dubber.api:app --host 127.0.0.1 --port 8000`, configure MySQL and `POLYDUB_WORKER_URL`, then start Spring Boot from `api` with `./mvnw spring-boot:run` (Windows: `.\mvnw.cmd spring-boot:run`).
 
 ## API
 
@@ -49,6 +49,7 @@ Install `ffmpeg` and Deno on `PATH`. Accept the gated Hugging Face model terms f
 - `POST /api/jobs` also accepts optional non-negative `startSeconds` and positive `endSeconds`; when supplied, the output contains only that video range.
 - `GET /api/jobs?page=0&size=100` — list jobs.
 - `GET /api/jobs/{id}` — poll one job.
+- `GET /api/jobs/{id}/outputs` — list output languages whose files are still available.
 - `GET /api/jobs/{id}/output/{lang}` — stream a completed output.
 
 ## Local tests and Git hook

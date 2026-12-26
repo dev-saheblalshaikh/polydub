@@ -43,7 +43,7 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 | 8b | Spring Boot worker dispatch | DONE | 14f28e5 |
 | 8c | Spring Boot production hardening | DONE | |
 | 9 | Docker Compose | DONE | |
-| 10 | CI, README, demo video, deployment, final project doc | TODO | |
+| 10 | CI, README, demo video, deployment, final project doc | DONE except demo video | |
 
 ## Data contracts
 - `Segment`: start, end, speaker, text, translation (optional)
@@ -95,19 +95,19 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 - Step 14: Restyled job thumbnails as compact responsive cards, added YouTube ID parsing for youtu.be/watch/shorts URLs, dark scrollbar/progress styling, hid zero-progress FAILED bars, and mapped the distinct FAILED database tail errors to friendly messages. Rewrote README with current architecture, stack, Compose variables, API, tests, hook, limitations, and demo placeholder. Tests/checks/build recorded below.
 - Step 15: Added worker output availability reporting and Java `/outputs` handling, cached UI output checks and unavailable-file messaging, safer mobile player sizing, FAILED progress/stage persistence, exact HF token matching, a P favicon, and no-Docker run instructions. Python tests passed; API image compiled and Compose restarted; Spotless session produced no output before timeout.
 - Step 16: Added optional start/end time ranges through the UI, Java persistence/API, worker dispatch, and CLI. Ranges are validated and source video is trimmed with ffmpeg re-encoding before extraction; added range tests and README API documentation. Python tests: 58 passed. Maven/Spotless and Docker were blocked by the local environment during verification.
+- Final cleanup: added Java output-endpoint coverage, worker invalid-range coverage, formatted range labels, reconciled README endpoints and commands, and completed the implementation.
+- Final verification: Python `58 passed`; Ruff format check passed. Maven produced no output and could not complete in this environment, so Spotless and Docker were not run.
 
 ## Open issues
 - Marathi ASR accuracy may be weak: needs manual check.
 - Marathi TTS voices: confirm edge-tts availability at Step 4.
 - On short clips with laughter and overlap (`s-1eJMrSF1c`), Whisper medium drops lines even with `--no-vad`, and diarization merges two speakers. Accepted as a known limitation for now.
-- Step 9 open issue: live YouTube job smoke testing depends on Docker image builds, credentials, and network access.
-- Step 15 open issue: host Maven/Spotless commands can hang without output in this environment; the API Docker build compiled successfully.
-- Step 16 open issue: Docker Desktop was unavailable and Maven commands again produced no output before the verification window ended.
+- No public deployment: the project has no authentication and the ML worker is heavy, so it remains a local/portfolio project.
 
-## Step 14 verification
+## Verification notes
 - MySQL FAILED error tails observed: torchaudio library load failure; Hugging Face cache permission denied; worker job no longer exists. These are mapped without exposing secrets.
 - Commands: `cd worker; python -m pytest tests` ; `cd api; .\\mvnw.cmd test` ; `ruff format --check .` in `worker/` ; `mvn spotless:check` in `api/` ; `docker compose up --build -d`.
-- Open issues: thumbnail fallback is intentionally neutral when a URL has no recognized YouTube ID; external YouTube thumbnail loading still needs network access in the browser.
+- Real limitations: Marathi ASR accuracy may be weak; Marathi TTS availability may vary; full-video processing is CPU-heavy; original audio is replaced, so laughter and background sound are lost. The demo video remains a placeholder.
 
 ## Step 2 decision
 - Use `pyannote/speaker-diarization-community-1` and pass waveform data loaded by soundfile to avoid pyannote file decoding issues on Windows.

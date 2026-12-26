@@ -44,6 +44,18 @@ def test_job_validation(tmp_path: Path):
         ).status_code
         == 422
     )
+    assert (
+        client.post(
+            "/jobs",
+            json={
+                "url": "https://youtu.be/x",
+                "languages": ["hi"],
+                "start_seconds": 10,
+                "end_seconds": 10,
+            },
+        ).status_code
+        == 422
+    )
 
 
 def test_job_status_download_and_failure(tmp_path: Path):
