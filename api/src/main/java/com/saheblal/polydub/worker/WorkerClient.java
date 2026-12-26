@@ -21,8 +21,15 @@ public class WorkerClient {
     public WorkerDownload openOutput(String workerJobId, String language) {
         try {
             return outputClient.get().uri("/jobs/{id}/output/{lang}", workerJobId, language).exchange((request, response) -> {
-                if (response.getStatusCode().value() == 404) throw new WorkerOutputNotFoundException();
-                if (!response.getStatusCode().is2xxSuccessful()) throw new WorkerUnavailableException("Worker returned " + response.getStatusCode().value(), null);
+                if (response.getStatusCode().value() == 404) {
+                    response.close();
+                    throw new WorkerOutputNotFoundException();
+                }
+                if (!response.getStatusCode().is2xxSuccessful()) {
+                    int status = response.getStatusCode().value();
+                    response.close();
+                    throw new WorkerUnavailableException("Worker returned " + status, null);
+                }
                 return new WorkerDownload(response);
             }, false);
         } catch (WorkerOutputNotFoundException | WorkerUnavailableException ex) { throw ex;

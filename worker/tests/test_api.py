@@ -1,12 +1,13 @@
 import json
 import subprocess
 import time
+import pytest
 from pathlib import Path
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from dubber.api import create_app
+from dubber.api import JobStore, create_app
 
 
 def _wait_for_status(client: TestClient, job_id: str, status: str) -> dict:
@@ -123,3 +124,18 @@ def test_job_replace_retries_permission_error(tmp_path: Path, monkeypatch):
     client = TestClient(create_app(root))
     assert client.get(f"/jobs/{'d' * 32}").json()["status"] == "FAILED"
     assert attempts["count"] == 2
+
+
+def test_job_read_permission_error_exhausts_retries(tmp_path: Path, monkeypatch):
+    path = tmp_path / "job.json"
+    path.write_text("{}")
+    monkeypatch.setattr(Path, "read_text", lambda *args, **kwargs: (_ for _ in ()).throw(PermissionError("locked")))
+    with pytest.raises(PermissionError):
+        JobStore._read_job(path)
+
+
+def test_job_replace_permission_error_exhausts_retries(tmp_path: Path, monkeypatch):
+    path = tmp_path / "job.json"
+    monkeypatch.setattr(Path, "replace", lambda *args, **kwargs: (_ for _ in ()).throw(PermissionError("locked")))
+    with pytest.raises(PermissionError):
+        JobStore._write_job(path, {})

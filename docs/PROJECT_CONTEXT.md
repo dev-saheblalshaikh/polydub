@@ -73,6 +73,8 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 - CI follow-up: Made FastAPI `job.json` status updates atomic to prevent polling an empty file during background-worker writes. Tests: `50 passed`.
 - Step 8c completion: Added worker output preflight/status handling, long-lived streamed downloads, one-hour async request timeout, field-specific 400 errors, isolated capped paging, and bounded Windows file-lock retries. Tests: Java `10 passed`; Python `50 passed`.
 - Step 8c follow-up: Reworked output downloads to one retained worker response with forwarded length and added streaming/error and file-lock retry coverage. Tests: Java `11 passed`; Python `52 passed`. Step remains IN PROGRESS pending final review.
+- Step 8c test follow-up: Added retained-response, local worker failure, async MockMvc, and lock-retry exhaustion coverage. Python tests: `54 passed`; Java local-server test execution still needs completion. Step remains IN PROGRESS.
+- Step 8c test fix: Flushed the truncated-body stub before closing it. Tests: Java `20 passed`; Python `54 passed`. Step remains IN PROGRESS.
 
 ## Open issues
 - Marathi ASR accuracy may be weak: needs manual check.
