@@ -4,7 +4,9 @@
 
 PolyDub accepts the owner's YouTube interview recordings after session-cookie signup/login, optionally dubs a selected start/end range, transcribes and diarizes it, translates speech to English/Hindi/Marathi, synthesizes preset per-speaker voices, and serves owner-only downloadable dubbed videos through a small web UI.
 
-[![PolyDub demo](https://img.youtube.com/vi/t1LAJoYw5Xc/maxresdefault.jpg)](https://youtu.be/t1LAJoYw5Xc)
+https://github.com/user-attachments/assets/cca9ab2c-3a2a-4b5a-88c6-24bc56211e58
+
+[Watch on YouTube](https://youtu.be/t1LAJoYw5Xc)
 
 ![PolyDub job list](docs/screenshot.png)
 
@@ -100,7 +102,3 @@ The hook runs Spotless and Ruff on staged changes.
 ## Limitations
 
 Processing is CPU-heavy and long videos are better suited to a GPU environment. Original audio is replaced, so laughter and background sound are lost. Marathi ASR and edge-tts availability may vary. This project is for the owner's recordings; use only content for which you have permission.
-
-## Demo
-
-Demo video: https://youtu.be/t1LAJoYw5Xc
