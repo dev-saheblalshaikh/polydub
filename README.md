@@ -1,6 +1,25 @@
 # PolyDub
 
+[![CI](https://github.com/dev-saheblalshaikh/polydub/actions/workflows/ci.yml/badge.svg)](https://github.com/dev-saheblalshaikh/polydub/actions/workflows/ci.yml)
+
 PolyDub accepts the owner's YouTube interview recordings after session-cookie signup/login, optionally dubs a selected start/end range, transcribes and diarizes it, translates speech to English/Hindi/Marathi, synthesizes preset per-speaker voices, and serves owner-only downloadable dubbed videos through a small web UI.
+
+[![PolyDub demo](https://img.youtube.com/vi/t1LAJoYw5Xc/maxresdefault.jpg)](https://youtu.be/t1LAJoYw5Xc)
+
+![PolyDub job list](docs/screenshot.png)
+
+## Features
+
+- Dub a YouTube video into English, Hindi and Marathi.
+- Per-speaker voices: speakers are identified and each gets a preset voice.
+- Optional start/end range, so only part of a video is dubbed.
+- Live job progress, with elapsed time while running and total processing time when finished.
+- Session-cookie signup/login; each user sees and downloads only their own jobs.
+- Play or download each dubbed video from the web UI.
+
+## How it works
+
+Download the video, transcribe and identify speakers, translate each segment, synthesize voices, then mix the new audio into the video.
 
 ```mermaid
 flowchart LR
@@ -12,6 +31,12 @@ flowchart LR
   Worker --> Translate[Gemini]
   Worker --> TTS[edge-tts]
 ```
+
+## Design decisions
+
+- **Separate worker service.** The API stays small and responsive while the CPU-heavy media and ML work runs in a single FastAPI worker.
+- **Polling instead of a queue.** The API's dispatcher submits queued jobs to the worker and polls running ones every few seconds. This is simple and enough for a single-worker setup.
+- **Real finish time.** The worker reports `finished_at` from the timestamps of the output files, and the API stores it as `finishedAt`. `updatedAt` changes on any save, so it can't be used to measure how long a job took.
 
 ## Stack
 
@@ -49,7 +74,7 @@ Install `ffmpeg` and Deno on `PATH`. Accept the gated Hugging Face model terms f
 - `POST /api/jobs` — create a job with `sourceUrl`, `languages`, and optional `numSpeakers`.
 - `POST /api/jobs` also accepts optional non-negative `startSeconds` and positive `endSeconds`; when supplied, the output contains only that video range.
 - `GET /api/jobs?page=0&size=100` — list jobs.
-- `GET /api/jobs/{id}` — poll one job.
+- `GET /api/jobs/{id}` — poll one job. The response includes `createdAt` and, once the job is DONE or FAILED, `finishedAt`; total time is `finishedAt − createdAt`. `finishedAt` is `null` for older jobs whose worker files no longer exist, and the UI shows `—` for them.
 - `GET /api/jobs/{id}/outputs` — list output languages whose files are still available.
 - `GET /api/jobs/{id}/output/{lang}` — stream a completed output.
 
@@ -63,10 +88,19 @@ git config core.hooksPath .githooks
 
 The hook runs Spotless and Ruff on staged changes.
 
+## Troubleshooting
+
+- **Transcription or speaker detection fails:** accept the terms for the gated Hugging Face models (`pyannote/speaker-diarization-community-1`) and set `HF_TOKEN`.
+- **Translation fails:** check `GEMINI_API_KEY` and `GEMINI_MODEL`.
+- **Download or audio errors:** make sure `ffmpeg` and Deno are installed and on `PATH` (without Docker).
+- **Compose refuses to start:** `MYSQL_PASSWORD` and `MYSQL_ROOT_PASSWORD` must be set in `.env`.
+- **A card shows `—` for total time:** the job finished before `finishedAt` was recorded and its worker files are gone, so the real finish time can't be recovered.
+- **A finished job's video is missing:** the worker's job files were deleted or the volume was reset; the job record stays but its outputs are no longer available.
+
 ## Limitations
 
 Processing is CPU-heavy and long videos are better suited to a GPU environment. Original audio is replaced, so laughter and background sound are lost. Marathi ASR and edge-tts availability may vary. This project is for the owner's recordings; use only content for which you have permission.
 
 ## Demo
 
-Demo video: _placeholder_
+Demo video: https://youtu.be/t1LAJoYw5Xc
