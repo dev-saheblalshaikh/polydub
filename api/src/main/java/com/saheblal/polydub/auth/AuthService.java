@@ -4,11 +4,13 @@ import com.saheblal.polydub.job.JobRepository;
 import java.util.Locale;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AuthService implements UserDetailsService {
@@ -23,26 +25,27 @@ public class AuthService implements UserDetailsService {
         this.encoder = encoder;
     }
 
+    @Transactional
     public User signup(String name, String email, String password) {
         int bytes = password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
         if (bytes < 8 || bytes > 72) {
-            throw new IllegalArgumentException("Password must be 8 to 72 bytes");
+            throw new SignupException(HttpStatus.BAD_REQUEST, "Password must be 8 to 72 bytes");
         }
         String normalized = email.trim().toLowerCase(Locale.ROOT);
         if (users.findByEmailIgnoreCase(normalized).isPresent()) {
-            throw new IllegalArgumentException("Email already exists");
+            throw new SignupException(HttpStatus.CONFLICT, "Email already exists");
         }
         User user;
         try {
             user =
-                    users.save(
+                    users.saveAndFlush(
                             new User(
                                     UUID.randomUUID(),
                                     name.trim(),
                                     normalized,
                                     encoder.encode(password)));
         } catch (DataIntegrityViolationException ex) {
-            throw new IllegalArgumentException("Email already exists");
+            throw new SignupException(HttpStatus.CONFLICT, "Email already exists");
         }
         if (users.count() == 1) {
             jobs.findByUserIsNull()

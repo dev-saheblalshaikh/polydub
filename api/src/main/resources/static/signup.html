@@ -41,6 +41,7 @@
                     if (r.ok) location = "/";
                     else
                         document.querySelector("#message").textContent =
+                            (await r.json().catch(() => ({}))).message ||
                             "Signup failed.";
                 });
         </script>

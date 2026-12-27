@@ -1,5 +1,6 @@
 package com.saheblal.polydub.auth;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -13,6 +14,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.annotation.DirtiesContext.MethodMode;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest(properties = "spring.task.scheduling.enabled=false")
@@ -31,19 +35,25 @@ class AuthApiTest {
 
     @Test
     void signupLoginLogoutAndMe() throws Exception {
+        MockHttpSession session = new MockHttpSession();
         mvc.perform(
                         post("/api/auth/signup")
+                                .session(session)
                                 .with(csrf())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         "{\"name\":\"A\",\"email\":\"A@EXAMPLE.COM\",\"password\":\"password1\"}"))
                 .andExpect(status().isCreated());
-        mvc.perform(get("/api/auth/me")).andExpect(status().isOk());
-        mvc.perform(post("/api/auth/logout").with(csrf())).andExpect(status().isNoContent());
+        mvc.perform(get("/api/auth/me").session(session)).andExpect(status().isOk());
+        mvc.perform(post("/api/auth/logout").session(session).with(csrf()))
+                .andExpect(status().isNoContent());
+        assertTrue(session.isInvalid());
         mvc.perform(get("/api/auth/me")).andExpect(status().isUnauthorized());
     }
 
+    // csrf() in other tests swaps out the cookie repository, so start clean
     @Test
+    @DirtiesContext(methodMode = MethodMode.BEFORE_METHOD)
     void browserCookieTokenWorksAcrossSignupLoginLogout() throws Exception {
         var tokenResponse = mvc.perform(get("/login.html")).andReturn().getResponse();
         Cookie cookie = tokenResponse.getCookie("XSRF-TOKEN");
@@ -88,10 +98,12 @@ class AuthApiTest {
                                 .with(csrf())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(body.replace("a@example.com", "A@EXAMPLE.COM")))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isConflict());
     }
 
+    // csrf() in other tests swaps out the cookie repository, so start clean
     @Test
+    @DirtiesContext(methodMode = MethodMode.BEFORE_METHOD)
     void unauthenticatedJobsAndCsrfAreRejected() throws Exception {
         mvc.perform(get("/api/jobs")).andExpect(status().isUnauthorized());
         Cookie cookie =

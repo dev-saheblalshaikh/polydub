@@ -74,6 +74,15 @@ class JobApiTest {
     }
 
     @Test
+    void anotherUsersJobReturns404() throws Exception {
+        User other = users.save(new User(UUID.randomUUID(), "Other", "other@example.com", "hash"));
+        Job job = new Job(UUID.randomUUID(), "https://youtu.be/other", "hi", null);
+        job.setUser(other);
+        repository.save(job);
+        mvc.perform(get("/api/jobs/" + job.getId())).andExpect(status().isNotFound());
+    }
+
+    @Test
     void unknownIdReturns404() throws Exception {
         mvc.perform(get("/api/jobs/00000000-0000-0000-0000-000000000001"))
                 .andExpect(status().isNotFound())
