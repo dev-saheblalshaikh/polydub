@@ -5,22 +5,38 @@
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>PolyDub</title>
         <link rel="icon" href="/favicon.svg" />
-        <link rel="stylesheet" href="/styles.css" />
+        <link rel="stylesheet" href="/styles.css?v=2" />
+        <script>
+            document.documentElement.classList.add(
+                (() => {
+                    try {
+                        const saved = localStorage.getItem("polydub-theme");
+                        if (saved) return saved;
+                    } catch (_) {}
+                    return matchMedia("(prefers-color-scheme: dark)").matches
+                        ? "dark"
+                        : "light";
+                })(),
+            );
+        </script>
     </head>
     <body>
         <header class="topbar">
             <div class="brand">
                 <span class="brand-mark">P</span><span>PolyDub</span>
             </div>
-            <button id="logout" type="button">Log out</button>
-            <button
-                id="theme-toggle"
-                class="theme-toggle"
-                type="button"
-                aria-label="Toggle dark mode"
-            >
-                ☾
-            </button>
+            <div class="account">
+                <span id="user-name" class="muted"></span>
+                <button id="logout" class="ghost" type="button">Log out</button>
+                <button
+                    id="theme-toggle"
+                    class="theme-toggle"
+                    type="button"
+                    aria-label="Toggle dark mode"
+                >
+                    ☾
+                </button>
+            </div>
         </header>
         <main class="shell">
             <div class="hero">
@@ -29,97 +45,130 @@
                     Turn your own YouTube videos into English, Hindi or Marathi.
                 </p>
             </div>
-            <div class="columns">
-                <div class="left-column">
-                    <form id="job-form" class="card">
-                        <h2>New dub</h2>
-                        <label for="source-url">YouTube URL</label>
-                        <input
-                            id="source-url"
-                            name="sourceUrl"
-                            type="url"
-                            required
-                            placeholder="https://youtu.be/..."
-                        />
-                        <fieldset>
-                            <legend>Dub into</legend>
-                            <label class="chip"
-                                ><input
-                                    type="checkbox"
-                                    name="language"
-                                    value="en"
-                                /><span>English</span></label
-                            >
-                            <label class="chip"
-                                ><input
-                                    type="checkbox"
-                                    name="language"
-                                    value="hi"
-                                /><span>Hindi</span></label
-                            >
-                            <label class="chip"
-                                ><input
-                                    type="checkbox"
-                                    name="language"
-                                    value="mr"
-                                /><span>Marathi</span></label
-                            >
-                        </fieldset>
-                        <div class="options">
-                            <label
-                                >Speakers<input
-                                    id="speakers"
-                                    name="numSpeakers"
-                                    type="number"
-                                    min="1"
-                                    placeholder="Auto"
-                            /></label>
-                            <label
-                                >Start<input
-                                    id="start-time"
-                                    name="startTime"
-                                    type="text"
-                                    placeholder="0:00"
-                            /></label>
-                            <label
-                                >End<input
-                                    id="end-time"
-                                    name="endTime"
-                                    type="text"
-                                    placeholder="Full"
-                            /></label>
-                        </div>
-                        <button class="primary" type="submit">
-                            Create dub
-                        </button>
-                        <p id="form-message" class="message" role="alert"></p>
-                    </form>
-                    <section
-                        id="player-panel"
-                        class="player-panel"
-                        hidden
-                        aria-label="Video player"
-                    ></section>
+            <section class="stats" aria-label="Job counts">
+                <div class="stat total">
+                    <span>Total</span><strong id="stat-total">0</strong>
                 </div>
-                <section class="jobs-column" aria-labelledby="jobs-heading">
-                    <div class="jobs-bar">
-                        <h2 id="jobs-heading">Your dubs</h2>
-                        <button
-                            id="failed-toggle"
-                            class="switch"
-                            type="button"
-                            role="switch"
-                            aria-checked="false"
-                        >
-                            Show failed (0)
+                <div class="stat completed">
+                    <span>Completed</span><strong id="stat-completed">0</strong>
+                </div>
+                <div class="stat failed">
+                    <span>Failed</span><strong id="stat-failed">0</strong>
+                </div>
+            </section>
+            <form id="job-form" class="card">
+                <h2>New dub</h2>
+                <label for="source-url">YouTube URL</label>
+                <input
+                    id="source-url"
+                    name="sourceUrl"
+                    type="url"
+                    required
+                    placeholder="https://youtu.be/..."
+                />
+                <fieldset>
+                    <legend>Dub into</legend>
+                    <label class="chip"
+                        ><input
+                            type="checkbox"
+                            name="language"
+                            value="en"
+                        /><span>English</span></label
+                    >
+                    <label class="chip"
+                        ><input
+                            type="checkbox"
+                            name="language"
+                            value="hi"
+                        /><span>Hindi</span></label
+                    >
+                    <label class="chip"
+                        ><input
+                            type="checkbox"
+                            name="language"
+                            value="mr"
+                        /><span>Marathi</span></label
+                    >
+                </fieldset>
+                <div class="options">
+                    <label
+                        >Speakers<input
+                            id="speakers"
+                            name="numSpeakers"
+                            type="number"
+                            min="1"
+                            placeholder="Auto"
+                    /></label>
+                    <label
+                        >Start<input
+                            id="start-time"
+                            name="startTime"
+                            type="text"
+                            placeholder="0:00"
+                    /></label>
+                    <label
+                        >End<input
+                            id="end-time"
+                            name="endTime"
+                            type="text"
+                            placeholder="Full"
+                    /></label>
+                </div>
+                <button class="primary" type="submit">
+                    Create dub
+                </button>
+                <p id="form-message" class="message" role="alert"></p>
+            </form>
+            <section aria-labelledby="jobs-heading">
+                <div class="jobs-bar">
+                    <h2 id="jobs-heading">Your dubs</h2>
+                    <button
+                        id="failed-toggle"
+                        class="switch"
+                        type="button"
+                        role="switch"
+                        aria-checked="false"
+                    >
+                        Show failed (0)
+                    </button>
+                </div>
+                <div class="toolbar">
+                    <input
+                        id="search"
+                        type="search"
+                        placeholder="Search by link, language or status"
+                        aria-label="Search dubs"
+                    />
+                    <div class="filters" role="group" aria-label="Language">
+                        <button type="button" data-language="" aria-pressed="true">
+                            All
+                        </button>
+                        <button type="button" data-language="en" aria-pressed="false">
+                            English
+                        </button>
+                        <button type="button" data-language="hi" aria-pressed="false">
+                            Hindi
+                        </button>
+                        <button type="button" data-language="mr" aria-pressed="false">
+                            Marathi
                         </button>
                     </div>
-                    <p id="loading" class="muted">Loading jobs…</p>
-                    <p id="fetch-error" class="message error" role="alert"></p>
-                    <div id="jobs" class="jobs"></div>
-                </section>
-            </div>
+                    <select id="sort" aria-label="Sort">
+                        <option value="newest">Newest first</option>
+                        <option value="oldest">Oldest first</option>
+                    </select>
+                </div>
+                <p id="loading" class="muted">Loading jobs…</p>
+                <p id="fetch-error" class="message error" role="alert"></p>
+                <div id="jobs" class="jobs"></div>
+            </section>
+            <section
+                id="player-panel"
+                class="player-panel"
+                hidden
+                aria-label="Video player"
+            ></section>
         </main>
-        <script src="/app.js"></script>
+        <script src="/app.js?v=2"></script>
     </body>
 </html>

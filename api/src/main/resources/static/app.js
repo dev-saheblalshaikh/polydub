@@ -10,11 +10,23 @@ let activePlayer = null;
 let showFailed = false;
 let lastJobs = [];
 const visibleFailedIds = new Set();
-const csrf = () => decodeURIComponent(document.cookie.split('; ').find((item) => item.startsWith("XSRF-TOKEN="))?.split("=")[1] || "");
+const searchInput = document.querySelector("#search");
+const sortSelect = document.querySelector("#sort");
+const filterButtons = [...document.querySelectorAll("[data-language]")];
+let languageFilter = "";
+let totalJobs = 0;
+const csrf = () =>
+    decodeURIComponent(
+        document.cookie
+            .split("; ")
+            .find((item) => item.startsWith("XSRF-TOKEN="))
+            ?.split("=")[1] || "",
+    );
 const nativeFetch = window.fetch.bind(window);
 window.fetch = async (url, options = {}) => {
     const request = { ...options, headers: { ...(options.headers || {}) } };
-    if (["POST", "PUT", "DELETE", "PATCH"].includes(request.method)) request.headers["X-XSRF-TOKEN"] = csrf();
+    if (["POST", "PUT", "DELETE", "PATCH"].includes(request.method))
+        request.headers["X-XSRF-TOKEN"] = csrf();
     const response = await nativeFetch(url, request);
     if (response.status === 401) window.location.href = "/login.html";
     return response;
@@ -99,6 +111,14 @@ function makeJob(job) {
     text(badge, job.status);
     header.append(title, badge);
     card.append(header);
+    const chips = document.createElement("div");
+    chips.className = "languages";
+    (job.languages || []).forEach((language) => {
+        const chip = document.createElement("span");
+        text(chip, languageNames[language] || language);
+        chips.append(chip);
+    });
+    card.append(chips);
     const thumbnail = document.createElement("img");
     thumbnail.alt = "Video thumbnail";
     thumbnail.loading = "lazy";
@@ -128,16 +148,6 @@ function makeJob(job) {
     range.className = "job-range";
     text(range, rangeLabel(job));
     card.append(range);
-    if (job.status === "FAILED") {
-        const error = document.createElement("p");
-        error.className = "error";
-        text(error, job.error);
-        const details = document.createElement("details");
-        const summary = document.createElement("summary");
-        text(summary, "Error");
-        details.append(summary, error);
-        card.append(details);
-    }
     if (
         job.status === "QUEUED" ||
         job.status === "RUNNING" ||
@@ -151,6 +161,21 @@ function makeJob(job) {
         stage.className = "stage";
         text(stage, `${job.stage || "queued"} · ${job.progress ?? 0}%`);
         card.append(progress, stage);
+    }
+    if (job.status === "FAILED") {
+        const details = document.createElement("details");
+        const summary = document.createElement("summary");
+        text(summary, "View details");
+        const error = document.createElement("p");
+        error.className = "error";
+        text(error, job.error || "Dubbing failed.");
+        details.append(summary, error);
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.className = "retry";
+        text(retry, "↻ Retry");
+        retry.addEventListener("click", () => retryJob(job, retry));
+        card.append(retry, details);
     }
     if (job.status === "DONE") {
         const available = outputsCache.get(job.id);
@@ -175,7 +200,7 @@ function makeJob(job) {
         actions.className = "actions";
         available.forEach((language) => {
             const play = document.createElement("button");
-            text(play, `▶ ${languageNames[language]}`);
+            text(play, `▶ Play ${languageNames[language]}`);
             play.addEventListener("click", async () => {
                 try {
                     await playVideo(job.id, language);
@@ -199,6 +224,42 @@ function makeJob(job) {
         card.append(actions);
     }
     return card;
+}
+
+async function retryJob(job, button) {
+    button.disabled = true;
+    try {
+        const response = await fetch("/api/jobs", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                sourceUrl: job.sourceUrl,
+                languages: job.languages,
+                numSpeakers: job.numSpeakers,
+                startSeconds: job.startSeconds,
+                endSeconds: job.endSeconds,
+            }),
+        });
+        if (!response.ok) throw new Error("Could not retry job");
+        await loadJobs();
+    } catch (error) {
+        button.disabled = false;
+        text(fetchError, error.message);
+    }
+}
+
+function matchesFilters(job) {
+    if (languageFilter && !job.languages.includes(languageFilter)) return false;
+    const query = searchInput.value.trim().toLowerCase();
+    if (!query) return true;
+    return [
+        job.sourceUrl,
+        job.status,
+        ...job.languages.map((language) => languageNames[language]),
+    ]
+        .join(" ")
+        .toLowerCase()
+        .includes(query);
 }
 
 async function playVideo(id, language) {
@@ -240,8 +301,16 @@ function applyTheme(theme) {
 }
 
 const savedTheme = localStorage.getItem("polydub-theme");
-fetch("/api/auth/me").catch(() => {});
-document.querySelector("#logout").addEventListener("click", async () => { await fetch("/api/auth/logout", { method: "POST" }); window.location.href = "/login.html"; });
+fetch("/api/auth/me")
+    .then((response) => (response.ok ? response.json() : null))
+    .then((user) =>
+        text(document.querySelector("#user-name"), user && user.name),
+    )
+    .catch(() => {});
+document.querySelector("#logout").addEventListener("click", async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    window.location.href = "/login.html";
+});
 applyTheme(
     savedTheme ||
         (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"),
@@ -264,7 +333,6 @@ function closePlayer() {
 }
 
 function renderJobs() {
-    const scrollTop = jobsElement.parentElement.scrollTop;
     const openErrors = new Set(
         [...jobsElement.querySelectorAll("article")]
             .filter((card) => card.querySelector("details")?.open)
@@ -284,24 +352,40 @@ function renderJobs() {
         failedToggle,
         `${showFailed ? "Hide" : "Show"} failed (${failed.length})`,
     );
+    text(document.querySelector("#stat-total"), String(totalJobs));
+    text(
+        document.querySelector("#stat-completed"),
+        String(lastJobs.filter((job) => job.status === "DONE").length),
+    );
+    text(document.querySelector("#stat-failed"), String(failed.length));
     const visible = lastJobs.filter(
         (job) =>
-            job.status !== "FAILED" ||
-            showFailed ||
-            visibleFailedIds.has(job.id),
+            matchesFilters(job) &&
+            (job.status !== "FAILED" ||
+                showFailed ||
+                visibleFailedIds.has(job.id)),
+    );
+    visible.sort(
+        (a, b) =>
+            (sortSelect.value === "oldest" ? 1 : -1) *
+            (Date.parse(a.createdAt) - Date.parse(b.createdAt)),
     );
     jobsElement.replaceChildren(...visible.map(makeJob));
     if (!visible.length) {
         const empty = document.createElement("p");
         empty.className = "empty";
-        text(empty, "No dubs yet. Paste a YouTube link to create one.");
+        text(
+            empty,
+            lastJobs.length
+                ? "No dubs match these filters."
+                : "No dubs yet. Paste a YouTube link to create one.",
+        );
         jobsElement.append(empty);
     }
     [...jobsElement.children].forEach((card) => {
         if (openErrors.has(card.dataset.id))
             card.querySelector("details")?.setAttribute("open", "");
     });
-    jobsElement.parentElement.scrollTop = scrollTop;
 }
 
 async function loadJobs() {
@@ -331,6 +415,7 @@ async function loadJobs() {
                 }),
         );
         lastJobs = page.content;
+        totalJobs = page.totalElements ?? page.content.length;
         text(fetchError, "");
         loading.hidden = true;
         renderJobs();
@@ -389,6 +474,18 @@ form.addEventListener("submit", async (event) => {
     } catch (error) {
         text(formMessage, error.message);
     }
+});
+
+searchInput.addEventListener("input", renderJobs);
+sortSelect.addEventListener("change", renderJobs);
+filterButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+        languageFilter = button.dataset.language;
+        filterButtons.forEach((other) =>
+            other.setAttribute("aria-pressed", String(other === button)),
+        );
+        renderJobs();
+    });
 });
 
 loadJobs();

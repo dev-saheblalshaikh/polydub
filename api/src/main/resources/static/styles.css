@@ -87,7 +87,7 @@ p {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: .7rem max(1rem, calc((100% - 1148px) / 2));
+    padding: .7rem max(1rem, calc((100% - 948px) / 2));
     background: var(--surface);
     border-bottom: 1px solid var(--border);
 }
@@ -124,7 +124,7 @@ p {
 }
 
 .shell {
-    max-width: 1180px;
+    max-width: 980px;
     margin: 0 auto;
     padding: 1.5rem 1rem 3rem;
 }
@@ -140,18 +140,6 @@ p {
 
 .hero p {
     color: var(--muted);
-}
-
-.columns {
-    display: grid;
-    grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
-    gap: 1.5rem;
-    align-items: start;
-}
-
-.left-column {
-    position: sticky;
-    top: 5rem;
 }
 
 .card,
@@ -183,6 +171,8 @@ legend {
 }
 
 input[type=url],
+input[type=email],
+input[type=password],
 input[type=text],
 input[type=number] {
     display: block;
@@ -321,7 +311,7 @@ legend {
 
 .job>.job-media {
     grid-column: 1;
-    grid-row: 1 / span 6;
+    grid-row: 1 / span 8;
     align-self: start;
     aspect-ratio: 16 / 9;
     overflow: hidden;
@@ -467,14 +457,150 @@ details {
     color: inherit;
 }
 
-@media (max-width: 850px) {
-    .columns {
-        grid-template-columns: minmax(0, 1fr);
-    }
+.account {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+}
 
-    .left-column {
-        position: static;
-    }
+.ghost,
+.retry {
+    padding: .4rem .85rem;
+    border: 1px solid var(--border);
+    border-radius: .6rem;
+    background: transparent;
+    color: inherit;
+    font-size: .85rem;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .75rem;
+    margin-bottom: 1rem;
+}
+
+.stat {
+    padding: .9rem 1.1rem;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    background: var(--surface);
+}
+
+.stat span {
+    color: var(--muted);
+    font-size: .85rem;
+}
+
+.stat strong {
+    display: block;
+    font-size: 1.75rem;
+    line-height: 1.2;
+}
+
+.stat.completed strong {
+    color: var(--ok);
+}
+
+.stat.failed strong {
+    color: var(--danger);
+}
+
+#job-form {
+    margin-bottom: 1.75rem;
+}
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .6rem;
+    margin-bottom: .9rem;
+}
+
+input[type=search],
+select {
+    padding: .5rem .75rem;
+    border: 1px solid var(--border);
+    border-radius: .6rem;
+    background: var(--surface);
+    color: inherit;
+    font: inherit;
+    font-size: .9rem;
+}
+
+input[type=search] {
+    flex: 1 1 220px;
+    min-width: 0;
+}
+
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem;
+}
+
+.filters button {
+    padding: .4rem .8rem;
+    border: 1px solid var(--border);
+    border-radius: 2rem;
+    background: var(--surface);
+    color: inherit;
+    font-size: .85rem;
+}
+
+.filters button[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #fff;
+}
+
+.languages {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem;
+    margin: .25rem 0 .35rem;
+}
+
+.languages span {
+    padding: .05rem .55rem;
+    border: 1px solid var(--border);
+    border-radius: 2rem;
+    font-size: .75rem;
+    color: var(--muted);
+}
+
+.retry {
+    justify-self: start;
+    margin-top: .6rem;
+}
+
+.auth {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 1.25rem;
+    min-height: 100vh;
+    padding: 1rem;
+}
+
+.auth .card {
+    display: grid;
+    gap: .9rem;
+    width: min(380px, calc(100vw - 2rem));
+    padding: 1.75rem;
+}
+
+.auth h1 {
+    font-size: 1.4rem;
+}
+
+.auth .primary {
+    margin-top: .35rem;
+}
+
+.auth a {
+    color: var(--link);
 }
 
 @media (max-width: 560px) {

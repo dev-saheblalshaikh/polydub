@@ -1,16 +1,42 @@
 <!doctype html>
-<html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>PolyDub · Log in</title>
+        <link rel="icon" href="/favicon.svg" />
+        <link rel="stylesheet" href="/styles.css?v=2" />
+        <script>
+            document.documentElement.classList.add(
+                (() => {
+                    try {
+                        const saved = localStorage.getItem("polydub-theme");
+                        if (saved) return saved;
+                    } catch (_) {}
+                    return matchMedia("(prefers-color-scheme: dark)").matches
+                        ? "dark"
+                        : "light";
+                })(),
+            );
+        </script>
+    </head>
     <body>
-        <h1>PolyDub login</h1>
-        <form id="login">
-            <label>Email <input name="email" type="email" required /></label
-            ><label
-                >Password
-                <input name="password" type="password" required /></label
-            ><button>Log in</button>
-        </form>
-        <p id="message"></p>
-        <a href="/signup.html">Create an account</a>
+        <main class="auth">
+            <div class="brand">
+                <span class="brand-mark">P</span><span>PolyDub</span>
+            </div>
+            <form id="login" class="card">
+                <div>
+                    <h1>Log in</h1>
+                    <p class="muted">Welcome back.</p>
+                </div>
+                <label>Email<input name="email" type="email" autocomplete="email" required /></label>
+                <label>Password<input name="password" type="password" autocomplete="current-password" required /></label>
+                <button class="primary" type="submit">Log in</button>
+                <p id="message" class="error" role="alert"></p>
+            </form>
+            <p class="muted">New here? <a href="/signup.html">Create an account</a></p>
+        </main>
         <script>
             const token = () =>
                 decodeURIComponent(
@@ -19,25 +45,39 @@
                         .find((x) => x.startsWith("XSRF-TOKEN="))
                         ?.split("=")[1] || "",
                 );
-            fetch("/api/auth/me").catch(() => {});
-            document
-                .querySelector("#login")
-                .addEventListener("submit", async (e) => {
-                    e.preventDefault();
-                    const b = Object.fromEntries(new FormData(e.target));
+            const form = document.querySelector("#login");
+            const message = document.querySelector("#message");
+            fetch("/api/auth/me")
+                .then((r) => r.ok && location.replace("/"))
+                .catch(() => {});
+            form.addEventListener("submit", async (event) => {
+                event.preventDefault();
+                const button = form.querySelector("button");
+                button.disabled = true;
+                message.textContent = "";
+                try {
                     const r = await fetch("/api/auth/login", {
                         method: "POST",
                         headers: {
                             "Content-Type": "application/json",
                             "X-XSRF-TOKEN": token(),
                         },
-                        body: JSON.stringify(b),
+                        body: JSON.stringify(
+                            Object.fromEntries(new FormData(form)),
+                        ),
                     });
-                    if (r.ok) location = "/";
-                    else
-                        document.querySelector("#message").textContent =
-                            "Login failed.";
-                });
+                    if (r.ok) {
+                        location = "/";
+                        return;
+                    }
+                    message.textContent =
+                        (await r.json().catch(() => ({}))).message ||
+                        "Login failed.";
+                } catch (_) {
+                    message.textContent = "Could not reach the server.";
+                }
+                button.disabled = false;
+            });
         </script>
     </body>
 </html>
