@@ -97,12 +97,14 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 - Step 16: Added optional start/end time ranges through the UI, Java persistence/API, worker dispatch, and CLI. Ranges are validated and source video is trimmed with ffmpeg re-encoding before extraction; added range tests and README API documentation. Python tests: 58 passed. Maven/Spotless and Docker were blocked by the local environment during verification.
 - Final cleanup: added Java output-endpoint coverage, worker invalid-range coverage, formatted range labels, reconciled README endpoints and commands, and completed the implementation.
 - Final verification: Python `58 passed`; Ruff format check passed. Maven produced no output and could not complete in this environment, so Spotless and Docker were not run.
+- Step 17: Added BCrypt session-cookie authentication, CSRF cookie/header protection, signup/login/logout/me endpoints, owner-only job access, user/job Flyway migration, auth pages, and authentication tests. The dispatcher remains independent of request authentication.
+- Step 17 follow-up: Fixed real-user/CSRF test setup, raw XSRF cookie handling, duplicate-email 409 responses, and the non-DONE outputs test. Ruff passed; Maven produced no output and was stopped.
 
 ## Open issues
 - Marathi ASR accuracy may be weak: needs manual check.
 - Marathi TTS voices: confirm edge-tts availability at Step 4.
 - On short clips with laughter and overlap (`s-1eJMrSF1c`), Whisper medium drops lines even with `--no-vad`, and diarization merges two speakers. Accepted as a known limitation for now.
-- No public deployment: the project has no authentication and the ML worker is heavy, so it remains a local/portfolio project.
+- No public deployment: despite session authentication, the ML worker is heavy and the project remains local/portfolio software.
 
 ## Verification notes
 - MySQL FAILED error tails observed: torchaudio library load failure; Hugging Face cache permission denied; worker job no longer exists. These are mapped without exposing secrets.

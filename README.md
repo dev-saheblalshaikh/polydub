@@ -1,6 +1,6 @@
 # PolyDub
 
-PolyDub accepts the owner's YouTube interview recordings, optionally dubs a selected start/end range, transcribes and diarizes it, translates speech to English/Hindi/Marathi, synthesizes preset per-speaker voices, and serves downloadable dubbed videos through a small web UI.
+PolyDub accepts the owner's YouTube interview recordings after session-cookie signup/login, optionally dubs a selected start/end range, transcribes and diarizes it, translates speech to English/Hindi/Marathi, synthesizes preset per-speaker voices, and serves owner-only downloadable dubbed videos through a small web UI.
 
 ```mermaid
 flowchart LR
@@ -45,6 +45,7 @@ Install `ffmpeg` and Deno on `PATH`. Accept the gated Hugging Face model terms f
 
 ## API
 
+- `POST /api/auth/signup`, `/login`, `/logout` and `GET /api/auth/me` — session-cookie authentication.
 - `POST /api/jobs` — create a job with `sourceUrl`, `languages`, and optional `numSpeakers`.
 - `POST /api/jobs` also accepts optional non-negative `startSeconds` and positive `endSeconds`; when supplied, the output contains only that video range.
 - `GET /api/jobs?page=0&size=100` — list jobs.

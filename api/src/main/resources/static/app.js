@@ -10,6 +10,15 @@ let activePlayer = null;
 let showFailed = false;
 let lastJobs = [];
 const visibleFailedIds = new Set();
+const csrf = () => decodeURIComponent(document.cookie.split('; ').find((item) => item.startsWith("XSRF-TOKEN="))?.split("=")[1] || "");
+const nativeFetch = window.fetch.bind(window);
+window.fetch = async (url, options = {}) => {
+    const request = { ...options, headers: { ...(options.headers || {}) } };
+    if (["POST", "PUT", "DELETE", "PATCH"].includes(request.method)) request.headers["X-XSRF-TOKEN"] = csrf();
+    const response = await nativeFetch(url, request);
+    if (response.status === 401) window.location.href = "/login.html";
+    return response;
+};
 const outputsCache = new Map();
 const languageNames = { en: "English", hi: "Hindi", mr: "Marathi" };
 
@@ -231,6 +240,8 @@ function applyTheme(theme) {
 }
 
 const savedTheme = localStorage.getItem("polydub-theme");
+fetch("/api/auth/me").catch(() => {});
+document.querySelector("#logout").addEventListener("click", async () => { await fetch("/api/auth/logout", { method: "POST" }); window.location.href = "/login.html"; });
 applyTheme(
     savedTheme ||
         (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"),

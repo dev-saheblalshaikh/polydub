@@ -6,10 +6,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.saheblal.polydub.error.GlobalExceptionHandler;
-import com.saheblal.polydub.worker.WorkerClient;
 import com.saheblal.polydub.worker.WorkerUnavailableException;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,8 +19,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 @ExtendWith(MockitoExtension.class)
 class JobOutputsControllerTest {
-    @Mock JobRepository repository;
-    @Mock WorkerClient worker;
+    @Mock JobService service;
     MockMvc mvc;
     UUID id;
     Job job;
@@ -32,18 +29,17 @@ class JobOutputsControllerTest {
         id = UUID.randomUUID();
         job = new Job(id, "https://youtu.be/x", "en,hi", null);
         mvc =
-                MockMvcBuilders.standaloneSetup(
-                                new JobController(new JobService(repository, worker)))
+                MockMvcBuilders.standaloneSetup(new JobController(service))
                         .setControllerAdvice(new GlobalExceptionHandler())
                         .build();
-        when(repository.findById(id)).thenReturn(Optional.of(job));
+        when(service.find(id)).thenReturn(job);
     }
 
     @Test
     void returnsAvailableFiles() throws Exception {
         job.setStatus(JobStatus.DONE);
         job.setWorkerJobId("worker-id");
-        when(worker.availableOutputs("worker-id")).thenReturn(List.of("en"));
+        when(service.availableOutputs(job)).thenReturn(List.of("en"));
         mvc.perform(get("/api/jobs/{id}/outputs", id))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.available[0]").value("en"));
@@ -51,6 +47,7 @@ class JobOutputsControllerTest {
 
     @Test
     void rejectsJobThatIsNotDone() throws Exception {
+        when(service.availableOutputs(job)).thenThrow(new JobOutputNotReadyException());
         mvc.perform(get("/api/jobs/{id}/outputs", id)).andExpect(status().isConflict());
     }
 
@@ -66,7 +63,7 @@ class JobOutputsControllerTest {
     void mapsWorkerUnreachableTo503() throws Exception {
         job.setStatus(JobStatus.DONE);
         job.setWorkerJobId("worker-id");
-        when(worker.availableOutputs("worker-id"))
+        when(service.availableOutputs(job))
                 .thenThrow(new WorkerUnavailableException("offline", null));
         mvc.perform(get("/api/jobs/{id}/outputs", id)).andExpect(status().isServiceUnavailable());
     }
