@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 import com.saheblal.polydub.job.Job;
 import com.saheblal.polydub.job.JobRepository;
 import com.saheblal.polydub.job.JobStatus;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -76,6 +77,35 @@ class JobDispatcherTest {
         new JobDispatcher(repository, worker).dispatch();
         assertEquals(37, job.getProgress());
         assertEquals("transcribing", job.getStage());
+    }
+
+    @Test
+    void storesWorkerFinishedAtAndDoesNotOverwriteIt() {
+        Job job = job(JobStatus.RUNNING);
+        job.setWorkerJobId("id");
+        Instant first = Instant.parse("2026-12-26T16:30:24Z");
+        job.setFinishedAt(first);
+        when(repository.findByStatusOrderByCreatedAtAsc(JobStatus.QUEUED)).thenReturn(List.of());
+        when(repository.findByStatusOrderByCreatedAtAsc(JobStatus.RUNNING))
+                .thenReturn(List.of(job));
+        when(worker.status("id"))
+                .thenReturn(
+                        new WorkerStatus("DONE", null, null, null, null, first.plusSeconds(20)));
+        new JobDispatcher(repository, worker).dispatch();
+        assertEquals(first, job.getFinishedAt());
+    }
+
+    @Test
+    void fallsBackToNowWhenWorkerHasNoFinishedAt() {
+        Job job = job(JobStatus.RUNNING);
+        job.setWorkerJobId("id");
+        when(repository.findByStatusOrderByCreatedAtAsc(JobStatus.QUEUED)).thenReturn(List.of());
+        when(repository.findByStatusOrderByCreatedAtAsc(JobStatus.RUNNING))
+                .thenReturn(List.of(job));
+        when(worker.status("id")).thenReturn(new WorkerStatus("DONE", null));
+        new JobDispatcher(repository, worker).dispatch();
+        assertEquals(JobStatus.DONE, job.getStatus());
+        org.junit.jupiter.api.Assertions.assertNotNull(job.getFinishedAt());
     }
 
     @Test

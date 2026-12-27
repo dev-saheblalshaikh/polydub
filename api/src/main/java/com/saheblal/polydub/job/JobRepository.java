@@ -17,4 +17,6 @@ public interface JobRepository extends JpaRepository<Job, UUID> {
     Page<Job> findByUser(User user, Pageable pageable);
 
     List<Job> findByUserIsNull();
+
+    List<Job> findByStatusInAndFinishedAtIsNullAndWorkerJobIdIsNotNull(List<JobStatus> statuses);
 }

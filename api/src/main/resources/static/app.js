@@ -39,17 +39,20 @@ function text(element, value) {
 }
 
 function duration(job) {
+    if (job.status !== "RUNNING" && job.status !== "QUEUED" && !job.finishedAt) return "—";
     const end =
         job.status === "RUNNING" || job.status === "QUEUED"
             ? Date.now()
-            : Date.parse(job.updatedAt);
+            : Date.parse(job.finishedAt);
     let seconds = Math.max(
         0,
         Math.floor((end - Date.parse(job.createdAt)) / 1000),
     );
+    const hours = Math.floor(seconds / 3600);
+    seconds %= 3600;
     const minutes = Math.floor(seconds / 60);
     seconds %= 60;
-    return `${minutes ? `${minutes}m ` : ""}${seconds}s`;
+    return `${hours ? `${hours}h ` : ""}${minutes ? `${minutes}m ` : ""}${seconds}s`;
 }
 
 function parseTime(value) {

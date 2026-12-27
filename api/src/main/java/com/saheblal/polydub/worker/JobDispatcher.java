@@ -3,6 +3,7 @@ package com.saheblal.polydub.worker;
 import com.saheblal.polydub.job.Job;
 import com.saheblal.polydub.job.JobRepository;
 import com.saheblal.polydub.job.JobStatus;
+import java.time.Instant;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -57,12 +58,16 @@ public class JobDispatcher {
                 job.setProgress(100);
                 job.setStage("done");
                 job.setError(null);
+                job.setFinishedAt(
+                        status.finishedAt() == null ? Instant.now() : status.finishedAt());
                 repository.save(job);
             } else if ("FAILED".equals(status.status())) {
                 job.setStatus(JobStatus.FAILED);
                 job.setError(truncate(status.error()));
                 if (status.progress() != null) job.setProgress(status.progress());
                 if (status.stage() != null) job.setStage(status.stage());
+                job.setFinishedAt(
+                        status.finishedAt() == null ? Instant.now() : status.finishedAt());
                 repository.save(job);
             } else {
                 job.setProgress(status.progress());
@@ -80,6 +85,7 @@ public class JobDispatcher {
         warn(job, ex);
         job.setStatus(JobStatus.FAILED);
         job.setError(truncate(ex.getMessage()));
+        job.setFinishedAt(Instant.now());
         repository.save(job);
     }
 

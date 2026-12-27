@@ -54,6 +54,8 @@ public class Job {
     @Column(nullable = false)
     private Instant updatedAt;
 
+    private Instant finishedAt;
+
     protected Job() {}
 
     public Job(UUID id, String sourceUrl, String languages, Integer numSpeakers) {
@@ -163,5 +165,13 @@ public class Job {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    public Instant getFinishedAt() {
+        return finishedAt;
+    }
+
+    public void setFinishedAt(Instant finishedAt) {
+        if (this.finishedAt == null) this.finishedAt = finishedAt;
     }
 }

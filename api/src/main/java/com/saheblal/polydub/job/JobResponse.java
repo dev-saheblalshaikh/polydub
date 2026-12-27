@@ -18,7 +18,8 @@ public record JobResponse(
         String stage,
         String workerJobId,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        Instant finishedAt) {
 
     static JobResponse from(Job job) {
         return new JobResponse(
@@ -34,7 +35,8 @@ public record JobResponse(
                 job.getStage(),
                 job.getWorkerJobId(),
                 job.getCreatedAt(),
-                job.getUpdatedAt());
+                job.getUpdatedAt(),
+                job.getFinishedAt());
     }
 
     private static String friendlyError(String error, String stage) {

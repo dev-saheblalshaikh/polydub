@@ -1,0 +1,1 @@
+ALTER TABLE jobs ADD COLUMN finished_at TIMESTAMP(6) NULL;

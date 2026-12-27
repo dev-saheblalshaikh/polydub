@@ -6,6 +6,7 @@ import subprocess
 import sys
 import threading
 import time
+from datetime import datetime, timezone
 import uuid
 from pathlib import Path
 from typing import Any
@@ -232,6 +233,24 @@ def create_app(jobs_root: str | Path | None = None) -> FastAPI:
             for language in job.get("languages", [])
             if store.output_path(job_id, language) is not None
         ]
+        if job.get("status") == "DONE":
+            output_times = [
+                path.stat().st_mtime
+                for language in job.get("languages", [])
+                if (path := store.output_path(job_id, language)) is not None
+            ]
+            if output_times:
+                job["finished_at"] = (
+                    datetime.fromtimestamp(max(output_times), timezone.utc)
+                    .isoformat()
+                    .replace("+00:00", "Z")
+                )
+        elif job.get("status") == "FAILED":
+            job["finished_at"] = (
+                datetime.fromtimestamp(path.stat().st_mtime, timezone.utc)
+                .isoformat()
+                .replace("+00:00", "Z")
+            )
         return job
 
     @app.get("/jobs/{job_id}/output/{lang}")

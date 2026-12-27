@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import time
 import pytest
@@ -144,6 +145,42 @@ def test_job_status_lists_existing_outputs(tmp_path: Path):
     (job_dir / "output.hi.mp4").write_bytes(b"video")
     result = client.get(f"/jobs/{job_id}")
     assert result.json()["outputs"] == ["hi"]
+
+
+def test_finished_at_uses_newest_output_mtime(tmp_path: Path):
+    root = tmp_path / "jobs"
+    client = TestClient(create_app(root))
+    job_id = "c" * 32
+    job_dir = root / job_id
+    job_dir.mkdir(parents=True)
+    (job_dir / "job.json").write_text(
+        json.dumps({"id": job_id, "status": "DONE", "languages": ["hi", "mr"]})
+    )
+    for language, timestamp in (("hi", 1000), ("mr", 2000)):
+        output = job_dir / f"output.{language}.mp4"
+        output.write_bytes(b"video")
+        os.utime(output, (timestamp, timestamp))
+    assert (
+        client.get(f"/jobs/{job_id}")
+        .json()["finished_at"]
+        .startswith("1970-01-01T00:33:20")
+    )
+
+
+def test_failed_finished_at_uses_job_mtime(tmp_path: Path):
+    root = tmp_path / "jobs"
+    client = TestClient(create_app(root))
+    job_id = "d" * 32
+    job_dir = root / job_id
+    job_dir.mkdir(parents=True)
+    job_file = job_dir / "job.json"
+    job_file.write_text(json.dumps({"id": job_id, "status": "FAILED"}))
+    os.utime(job_file, (3000, 3000))
+    assert (
+        client.get(f"/jobs/{job_id}")
+        .json()["finished_at"]
+        .startswith("1970-01-01T00:50:00")
+    )
 
 
 def test_success_without_requested_output_is_failed(tmp_path: Path):

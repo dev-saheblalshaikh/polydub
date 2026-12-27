@@ -99,6 +99,7 @@ Python worker is built first as a CLI. Spring Boot wraps it later.
 - Final verification: Python `58 passed`; Ruff format check passed. Maven produced no output and could not complete in this environment, so Spotless and Docker were not run.
 - Step 17: Added BCrypt session-cookie authentication, CSRF cookie/header protection, signup/login/logout/me endpoints, owner-only job access, user/job Flyway migration, auth pages, and authentication tests. The dispatcher remains independent of request authentication.
 - Step 17 follow-up: Fixed real-user/CSRF test setup, raw XSRF cookie handling, duplicate-email 409 responses, and the non-DONE outputs test. Ruff passed; Maven produced no output and was stopped.
+- Step 18: Added worker-derived `finished_at` timestamps, V7 persistence, dispatcher fallback/immutability, idempotent startup backfill, UI duration formatting, and focused tests. Python tests: 60 passed. Maven produced no output and was stopped; Spotless could not run.
 
 ## Open issues
 - Marathi ASR accuracy may be weak: needs manual check.
