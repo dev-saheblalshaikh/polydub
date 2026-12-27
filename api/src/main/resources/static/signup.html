@@ -1,0 +1,49 @@
+<!doctype html>
+<html>
+    <body>
+        <h1>PolyDub signup</h1>
+        <form id="signup">
+            <label>Name <input name="name" required /></label
+            ><label>Email <input name="email" type="email" required /></label
+            ><label
+                >Password
+                <input
+                    name="password"
+                    type="password"
+                    minlength="8"
+                    required /></label
+            ><button>Sign up</button>
+        </form>
+        <p id="message"></p>
+        <a href="/login.html">Log in</a>
+        <script>
+            const token = () =>
+                decodeURIComponent(
+                    document.cookie
+                        .split("; ")
+                        .find((x) => x.startsWith("XSRF-TOKEN="))
+                        ?.split("=")[1] || "",
+                );
+            fetch("/api/auth/me").catch(() => {});
+            document
+                .querySelector("#signup")
+                .addEventListener("submit", async (e) => {
+                    e.preventDefault();
+                    const b = Object.fromEntries(new FormData(e.target));
+                    const r = await fetch("/api/auth/signup", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "X-XSRF-TOKEN": token(),
+                        },
+                        body: JSON.stringify(b),
+                    });
+                    if (r.ok) location = "/";
+                    else
+                        document.querySelector("#message").textContent =
+                            (await r.json().catch(() => ({}))).message ||
+                            "Signup failed.";
+                });
+        </script>
+    </body>
+</html>

@@ -1,10 +1,12 @@
 package com.saheblal.polydub.job;
 
+import com.saheblal.polydub.auth.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.time.Instant;
@@ -29,6 +31,7 @@ public class Job {
     private Integer numSpeakers;
     private Integer startSeconds;
     private Integer endSeconds;
+    @ManyToOne private User user;
     private String workerJobId;
 
     @Enumerated(EnumType.STRING)
@@ -104,6 +107,14 @@ public class Job {
 
     public Integer getEndSeconds() {
         return endSeconds;
+    }
+
+    public User getUser() {
+        return user;
+    }
+
+    public void setUser(User user) {
+        this.user = user;
     }
 
     public String getWorkerJobId() {
